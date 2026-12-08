@@ -6,7 +6,7 @@ import net.neoforged.fml.common.Mod;
 
 @Mod(Telekinesis.MOD_ID)
 public final class TelekinesisNeoForge {
-    public TelekinesisNeoForge(IEventBus modBus) {
+    public TelekinesisNeoForge(final IEventBus modBus) {
         Telekinesis.initialize(new NeoForgeTelekinesisPlatform());
     }
 }

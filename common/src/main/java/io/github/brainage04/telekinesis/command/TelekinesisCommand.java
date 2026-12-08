@@ -18,7 +18,7 @@ public final class TelekinesisCommand {
 
     private TelekinesisCommand() {}
 
-    public static void initialize(CommandDispatcher<CommandSourceStack> dispatcher) {
+    public static void initialize(final CommandDispatcher<CommandSourceStack> dispatcher) {
         dispatcher.register(
                 literal(COMMAND_NAME)
                         .executes(context -> showStatus(context.getSource()))
@@ -81,14 +81,14 @@ public final class TelekinesisCommand {
                                                                                         .getSource())))));
     }
 
-    private static int showStatus(CommandSourceStack source) {
-        ServerPlayer player = source.getPlayer();
+    private static int showStatus(final CommandSourceStack source) {
+        final ServerPlayer player = source.getPlayer();
         if (player == null) {
             return showGlobalStatus(source);
         }
 
-        boolean globalEnabled = TelekinesisConfigManager.config().enabled();
-        boolean personalEnabled = TelekinesisPlayerSettings.isEnabled(player);
+        final boolean globalEnabled = TelekinesisConfigManager.config().enabled();
+        final boolean personalEnabled = TelekinesisPlayerSettings.isEnabled(player);
         return FEEDBACK.neutral(
                 source,
                 "Server: %s. Personal preference: %s. Effective state: %s.",
@@ -97,17 +97,17 @@ public final class TelekinesisCommand {
                 state(globalEnabled && personalEnabled));
     }
 
-    private static int showGlobalStatus(CommandSourceStack source) {
+    private static int showGlobalStatus(final CommandSourceStack source) {
         return FEEDBACK.neutral(
                 source,
                 "Server-wide Telekinesis is %s.",
                 state(TelekinesisConfigManager.config().enabled()));
     }
 
-    private static int setPersonal(CommandSourceStack source, boolean enabled)
+    private static int setPersonal(final CommandSourceStack source, final boolean enabled)
             throws CommandSyntaxException {
-        ServerPlayer player = source.getPlayerOrException();
-        boolean saved = TelekinesisPlayerSettings.setEnabled(player, enabled);
+        final ServerPlayer player = source.getPlayerOrException();
+        final boolean saved = TelekinesisPlayerSettings.setEnabled(player, enabled);
         FEEDBACK.click(player);
         if (!saved) {
             return FEEDBACK.failure(
@@ -125,13 +125,14 @@ public final class TelekinesisCommand {
                         : " (the server-wide setting is disabled)");
     }
 
-    private static int togglePersonal(CommandSourceStack source) throws CommandSyntaxException {
-        ServerPlayer player = source.getPlayerOrException();
+    private static int togglePersonal(final CommandSourceStack source)
+            throws CommandSyntaxException {
+        final ServerPlayer player = source.getPlayerOrException();
         return setPersonal(source, !TelekinesisPlayerSettings.isEnabled(player));
     }
 
-    private static int setGlobal(CommandSourceStack source, boolean enabled) {
-        boolean saved = TelekinesisConfigManager.setEnabled(enabled);
+    private static int setGlobal(final CommandSourceStack source, final boolean enabled) {
+        final boolean saved = TelekinesisConfigManager.setEnabled(enabled);
         if (!saved) {
             return FEEDBACK.failure(
                     source,
@@ -141,7 +142,7 @@ public final class TelekinesisCommand {
         return FEEDBACK.success(source, "Server-wide Telekinesis is now %s.", true, state(enabled));
     }
 
-    private static int reload(CommandSourceStack source) {
+    private static int reload(final CommandSourceStack source) {
         if (!TelekinesisConfigManager.reload()) {
             return FEEDBACK.failure(
                     source,
@@ -154,7 +155,7 @@ public final class TelekinesisCommand {
                 state(TelekinesisConfigManager.config().enabled()));
     }
 
-    private static int showHelp(CommandSourceStack source) {
+    private static int showHelp(final CommandSourceStack source) {
         FEEDBACK.neutral(source, "Player commands:");
         FEEDBACK.neutral(
                 source, "/telekinesis status – show server, personal, and effective states");
@@ -164,7 +165,7 @@ public final class TelekinesisCommand {
         return 1;
     }
 
-    private static String state(boolean enabled) {
+    private static String state(final boolean enabled) {
         return enabled ? "enabled" : "disabled";
     }
 }

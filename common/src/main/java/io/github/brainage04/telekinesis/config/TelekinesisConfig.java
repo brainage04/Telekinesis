@@ -4,10 +4,10 @@ public final class TelekinesisConfig {
     private boolean enabled = true;
 
     public boolean enabled() {
-        return enabled;
+        return this.enabled;
     }
 
-    public void setEnabled(boolean enabled) {
+    public void setEnabled(final boolean enabled) {
         this.enabled = enabled;
     }
 }

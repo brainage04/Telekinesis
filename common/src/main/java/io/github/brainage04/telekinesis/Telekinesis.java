@@ -6,7 +6,7 @@ import io.github.brainage04.brainagelib.help.ServerModHelpRegistry;
 import io.github.brainage04.telekinesis.command.TelekinesisCommand;
 import io.github.brainage04.telekinesis.config.TelekinesisConfigManager;
 import io.github.brainage04.telekinesis.drop.TelekinesisDropPolicy;
-import io.github.brainage04.telekinesis.platform.TelekinesisPlatform;
+import io.github.brainage04.telekinesis.platform.ITelekinesisPlatform;
 import io.github.brainage04.telekinesis.player.TelekinesisPlayerSettings;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -18,7 +18,7 @@ public final class Telekinesis {
 
     private Telekinesis() {}
 
-    public static void initialize(TelekinesisPlatform platform) {
+    public static void initialize(final ITelekinesisPlatform platform) {
         LOGGER.info("{} initialising...", MOD_NAME);
 
         TelekinesisConfigManager.initialize(platform.configDirectory());

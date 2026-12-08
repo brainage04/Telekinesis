@@ -19,7 +19,7 @@ public final class TelekinesisConfigManager {
 
     private TelekinesisConfigManager() {}
 
-    public static synchronized void initialize(Path configDirectory) {
+    public static synchronized void initialize(final Path configDirectory) {
         file =
                 JsonFile.builder(
                                 configDirectory.resolve("telekinesis.json"),
@@ -41,7 +41,7 @@ public final class TelekinesisConfigManager {
         return config;
     }
 
-    public static synchronized boolean setEnabled(boolean enabled) {
+    public static synchronized boolean setEnabled(final boolean enabled) {
         config.setEnabled(enabled);
         return save();
     }

@@ -16,10 +16,10 @@ class TelekinesisConfigManagerTest {
 
     @Test
     void changesArePersistedAndReloaded() throws IOException {
-        Files.writeString(directory.resolve("telekinesis.json"), "{\"enabled\":true}");
-        TelekinesisConfigManager.initialize(directory);
+        Files.writeString(this.directory.resolve("telekinesis.json"), "{\"enabled\":true}");
+        TelekinesisConfigManager.initialize(this.directory);
         assertTrue(TelekinesisConfigManager.setEnabled(false));
-        assertFalse(Files.exists(directory.resolve("telekinesis.json.tmp")));
+        assertFalse(Files.exists(this.directory.resolve("telekinesis.json.tmp")));
         TelekinesisConfigManager.config().setEnabled(true);
         assertTrue(TelekinesisConfigManager.reload());
         assertFalse(TelekinesisConfigManager.config().enabled());
@@ -27,9 +27,9 @@ class TelekinesisConfigManagerTest {
 
     @Test
     void malformedAndEmptyReloadPreserveCurrentSetting() throws IOException {
-        Path config = directory.resolve("telekinesis.json");
+        final Path config = this.directory.resolve("telekinesis.json");
         Files.writeString(config, "{\"enabled\":false}");
-        TelekinesisConfigManager.initialize(directory);
+        TelekinesisConfigManager.initialize(this.directory);
         for (String invalid : new String[] {"{broken", "null", ""}) {
             Files.writeString(config, invalid);
             assertFalse(TelekinesisConfigManager.reload());
@@ -39,10 +39,10 @@ class TelekinesisConfigManagerTest {
 
     @Test
     void configWrittenByThePreviousVersionLoadsAndKeepsItsFormat() throws IOException {
-        Path config = directory.resolve("telekinesis.json");
-        String previous = "{\n  \"enabled\": false\n}";
+        final Path config = this.directory.resolve("telekinesis.json");
+        final String previous = "{\n  \"enabled\": false\n}";
         Files.writeString(config, previous);
-        TelekinesisConfigManager.initialize(directory);
+        TelekinesisConfigManager.initialize(this.directory);
         assertFalse(TelekinesisConfigManager.config().enabled());
         assertTrue(TelekinesisConfigManager.setEnabled(false));
         assertEquals(previous, Files.readString(config));
@@ -50,9 +50,9 @@ class TelekinesisConfigManagerTest {
 
     @Test
     void configThatFailedToLoadIsNotOverwrittenUntilAReloadSucceeds() throws IOException {
-        Path config = directory.resolve("telekinesis.json");
+        final Path config = this.directory.resolve("telekinesis.json");
         Files.writeString(config, "{\"enabled\":true}");
-        TelekinesisConfigManager.initialize(directory);
+        TelekinesisConfigManager.initialize(this.directory);
         Files.writeString(config, "{broken");
         assertFalse(TelekinesisConfigManager.reload());
         assertFalse(TelekinesisConfigManager.setEnabled(false));
@@ -66,11 +66,12 @@ class TelekinesisConfigManagerTest {
 
     @Test
     void saveFailureReportsFailureButKeepsSessionSetting() throws IOException {
-        Path config = directory.resolve("telekinesis.json");
+        final Path config = this.directory.resolve("telekinesis.json");
         Files.writeString(config, "{\"enabled\":true}");
-        TelekinesisConfigManager.initialize(directory);
-        Files.createDirectory(directory.resolve("telekinesis.json.tmp"));
-        Files.writeString(directory.resolve("telekinesis.json.tmp/occupied"), "block replacement");
+        TelekinesisConfigManager.initialize(this.directory);
+        Files.createDirectory(this.directory.resolve("telekinesis.json.tmp"));
+        Files.writeString(
+                this.directory.resolve("telekinesis.json.tmp/occupied"), "block replacement");
         assertFalse(TelekinesisConfigManager.setEnabled(false));
         assertFalse(TelekinesisConfigManager.config().enabled());
         assertTrue(Files.readString(config).contains("true"));

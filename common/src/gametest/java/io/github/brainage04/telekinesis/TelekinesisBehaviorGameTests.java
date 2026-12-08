@@ -5,7 +5,7 @@ import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import io.github.brainage04.brainagelib.drops.DropCapture;
 import io.github.brainage04.brainagelib.gametest.GameTestPlayer;
 import io.github.brainage04.telekinesis.config.TelekinesisConfigManager;
-import io.github.brainage04.telekinesis.platform.TelekinesisPlatform;
+import io.github.brainage04.telekinesis.platform.ITelekinesisPlatform;
 import io.github.brainage04.telekinesis.player.TelekinesisPlayerSettings;
 import java.io.IOException;
 import java.nio.file.Files;
@@ -35,13 +35,13 @@ public final class TelekinesisBehaviorGameTests {
 
     private TelekinesisBehaviorGameTests() {}
 
-    public static void personalCommandsAndOperatorPermissions(GameTestHelper helper) {
-        GameTestPlayer fixture =
+    public static void personalCommandsAndOperatorPermissions(final GameTestHelper helper) {
+        final GameTestPlayer fixture =
                 GameTestPlayer.join(helper, "TkCommands").gameMode(GameType.SURVIVAL);
-        ServerPlayer player = fixture.player();
-        boolean previousGlobal = TelekinesisConfigManager.config().enabled();
-        boolean previousPersonal = TelekinesisPlayerSettings.isEnabled(player);
-        CommandSourceStack source = player.createCommandSourceStack();
+        final ServerPlayer player = fixture.player();
+        final boolean previousGlobal = TelekinesisConfigManager.config().enabled();
+        final boolean previousPersonal = TelekinesisPlayerSettings.isEnabled(player);
+        final CommandSourceStack source = player.createCommandSourceStack();
         try {
             TelekinesisConfigManager.setEnabled(true);
             fixture.clearMessages();
@@ -82,9 +82,9 @@ public final class TelekinesisBehaviorGameTests {
         helper.succeed();
     }
 
-    public static void operatorCommandsSaveAndReload(GameTestHelper helper) {
-        boolean previous = TelekinesisConfigManager.config().enabled();
-        CommandSourceStack source =
+    public static void operatorCommandsSaveAndReload(final GameTestHelper helper) {
+        final boolean previous = TelekinesisConfigManager.config().enabled();
+        final CommandSourceStack source =
                 helper.getLevel().getServer().createCommandSourceStack().withSuppressedOutput();
         try {
             run(helper, source, "telekinesis config disable");
@@ -119,13 +119,13 @@ public final class TelekinesisBehaviorGameTests {
         helper.succeed();
     }
 
-    public static void partialInventoryConservesOverflow(GameTestHelper helper) {
-        ServerPlayer player = enabledPlayer(helper);
+    public static void partialInventoryConservesOverflow(final GameTestHelper helper) {
+        final ServerPlayer player = enabledPlayer(helper);
         for (int slot = 0; slot < player.getInventory().getNonEquipmentItems().size(); slot++) {
             player.getInventory().setItem(slot, new ItemStack(Items.STONE, 64));
         }
         player.getInventory().setItem(1, new ItemStack(Items.DIAMOND, 62));
-        Vec3 feet = Vec3.atBottomCenterOf(helper.absolutePos(new BlockPos(4, 1, 1)));
+        final Vec3 feet = Vec3.atBottomCenterOf(helper.absolutePos(new BlockPos(4, 1, 1)));
         player.setPos(feet);
         helper.setBlock(DROP_POS, Blocks.CHEST);
         helper.getBlockEntity(DROP_POS, ChestBlockEntity.class)
@@ -150,9 +150,9 @@ public final class TelekinesisBehaviorGameTests {
         helper.succeed();
     }
 
-    public static void silkTouchPreservesLootAndSuppressesExperience(GameTestHelper helper) {
-        ServerPlayer player = enabledPlayer(helper);
-        ItemStack pickaxe = new ItemStack(Items.DIAMOND_PICKAXE);
+    public static void silkTouchPreservesLootAndSuppressesExperience(final GameTestHelper helper) {
+        final ServerPlayer player = enabledPlayer(helper);
+        final ItemStack pickaxe = new ItemStack(Items.DIAMOND_PICKAXE);
         pickaxe.enchant(
                 helper.getLevel()
                         .registryAccess()
@@ -161,7 +161,7 @@ public final class TelekinesisBehaviorGameTests {
                 1);
         player.setItemInHand(InteractionHand.MAIN_HAND, pickaxe);
         helper.setBlock(DROP_POS, Blocks.DIAMOND_ORE);
-        int before = player.totalExperience;
+        final int before = player.totalExperience;
         destroy(helper, player);
         check(
                 player.getInventory().countItem(Items.DIAMOND_ORE) == 1,
@@ -173,9 +173,9 @@ public final class TelekinesisBehaviorGameTests {
         helper.succeed();
     }
 
-    public static void experienceRepairsMendingBeforeAwardingPoints(GameTestHelper helper) {
-        ServerPlayer player = enabledPlayer(helper);
-        ItemStack pickaxe = new ItemStack(Items.DIAMOND_PICKAXE);
+    public static void experienceRepairsMendingBeforeAwardingPoints(final GameTestHelper helper) {
+        final ServerPlayer player = enabledPlayer(helper);
+        final ItemStack pickaxe = new ItemStack(Items.DIAMOND_PICKAXE);
         pickaxe.enchant(
                 helper.getLevel()
                         .registryAccess()
@@ -185,7 +185,7 @@ public final class TelekinesisBehaviorGameTests {
         pickaxe.setDamageValue(100);
         player.setItemInHand(InteractionHand.MAIN_HAND, pickaxe);
         helper.setBlock(DROP_POS, Blocks.DIAMOND_ORE);
-        int before = player.totalExperience;
+        final int before = player.totalExperience;
         destroy(helper, player);
         check(
                 pickaxe.getDamageValue() < 100,
@@ -196,12 +196,12 @@ public final class TelekinesisBehaviorGameTests {
         helper.succeed();
     }
 
-    public static void unrelatedSpawnsRemainInWorldAfterBreak(GameTestHelper helper) {
-        ServerPlayer player = enabledPlayer(helper);
+    public static void unrelatedSpawnsRemainInWorldAfterBreak(final GameTestHelper helper) {
+        final ServerPlayer player = enabledPlayer(helper);
         helper.setBlock(DROP_POS, Blocks.CHEST);
         destroy(helper, player);
-        Vec3 position = Vec3.atCenterOf(helper.absolutePos(DROP_POS));
-        ItemEntity item =
+        final Vec3 position = Vec3.atCenterOf(helper.absolutePos(DROP_POS));
+        final ItemEntity item =
                 new ItemEntity(
                         helper.getLevel(),
                         position.x,
@@ -211,7 +211,7 @@ public final class TelekinesisBehaviorGameTests {
         check(
                 helper.getLevel().addFreshEntity(item),
                 "Unrelated items must not be captured after a block break");
-        ExperienceOrb orb = new ExperienceOrb(helper.getLevel(), position, Vec3.ZERO, 5);
+        final ExperienceOrb orb = new ExperienceOrb(helper.getLevel(), position, Vec3.ZERO, 5);
         check(
                 helper.getLevel().addFreshEntity(orb),
                 "Unrelated experience must not be captured after a block break");
@@ -221,10 +221,10 @@ public final class TelekinesisBehaviorGameTests {
         helper.succeed();
     }
 
-    public static void nestedBreaksRestoreOuterPlayer(GameTestHelper helper) {
-        ServerPlayer outer = enabledPlayer(helper);
-        ServerPlayer inner = enabledPlayer(helper);
-        Vec3 position = Vec3.atCenterOf(helper.absolutePos(DROP_POS));
+    public static void nestedBreaksRestoreOuterPlayer(final GameTestHelper helper) {
+        final ServerPlayer outer = enabledPlayer(helper);
+        final ServerPlayer inner = enabledPlayer(helper);
+        final Vec3 position = Vec3.atCenterOf(helper.absolutePos(DROP_POS));
         DropCapture.begin(outer);
         try {
             DropCapture.begin(inner);
@@ -263,12 +263,12 @@ public final class TelekinesisBehaviorGameTests {
         helper.succeed();
     }
 
-    public static void preferencesSurviveServerLifecycle(GameTestHelper helper) {
-        ServerPlayer player = player(helper);
-        boolean previous = TelekinesisPlayerSettings.isEnabled(player);
-        LifecycleCallbacks callbacks = new LifecycleCallbacks();
+    public static void preferencesSurviveServerLifecycle(final GameTestHelper helper) {
+        final ServerPlayer player = player(helper);
+        final boolean previous = TelekinesisPlayerSettings.isEnabled(player);
+        final LifecycleCallbacks callbacks = new LifecycleCallbacks();
         TelekinesisPlayerSettings.initialize(callbacks);
-        MinecraftServer server = helper.getLevel().getServer();
+        final MinecraftServer server = helper.getLevel().getServer();
         try {
             check(TelekinesisPlayerSettings.setEnabled(player, false), "Preference must be saved");
             callbacks.stopping.accept(server);
@@ -286,14 +286,15 @@ public final class TelekinesisBehaviorGameTests {
         helper.succeed();
     }
 
-    public static void unreadablePreferencesAreNotOverwritten(GameTestHelper helper) {
-        LifecycleCallbacks callbacks = new LifecycleCallbacks();
+    public static void unreadablePreferencesAreNotOverwritten(final GameTestHelper helper) {
+        final LifecycleCallbacks callbacks = new LifecycleCallbacks();
         TelekinesisPlayerSettings.initialize(callbacks);
-        MinecraftServer server = helper.getLevel().getServer();
-        Path file = server.getWorldPath(LevelResource.ROOT).resolve("telekinesis-players.json");
-        ServerPlayer player = player(helper);
+        final MinecraftServer server = helper.getLevel().getServer();
+        final Path file =
+                server.getWorldPath(LevelResource.ROOT).resolve("telekinesis-players.json");
+        final ServerPlayer player = player(helper);
         try {
-            byte[] original = Files.readAllBytes(file);
+            final byte[] original = Files.readAllBytes(file);
             try {
                 for (String document :
                         new String[] {"{broken", "{\"schemaVersion\":2,\"players\":{}}"}) {
@@ -320,16 +321,17 @@ public final class TelekinesisBehaviorGameTests {
         helper.succeed();
     }
 
-    public static void preferencesFromPreviousVersionLoad(GameTestHelper helper) {
-        LifecycleCallbacks callbacks = new LifecycleCallbacks();
+    public static void preferencesFromPreviousVersionLoad(final GameTestHelper helper) {
+        final LifecycleCallbacks callbacks = new LifecycleCallbacks();
         TelekinesisPlayerSettings.initialize(callbacks);
-        MinecraftServer server = helper.getLevel().getServer();
-        Path file = server.getWorldPath(LevelResource.ROOT).resolve("telekinesis-players.json");
-        ServerPlayer player = player(helper);
+        final MinecraftServer server = helper.getLevel().getServer();
+        final Path file =
+                server.getWorldPath(LevelResource.ROOT).resolve("telekinesis-players.json");
+        final ServerPlayer player = player(helper);
         try {
-            byte[] original = Files.readAllBytes(file);
+            final byte[] original = Files.readAllBytes(file);
             try {
-                String previous =
+                final String previous =
                         "{\n  \"schemaVersion\": 1,\n  \"players\": {\n    \""
                                 + player.getUUID()
                                 + "\": {\n      \"lastKnownName\": \"Legacy\",\n      \"enabled\": false\n    }\n  }\n}";
@@ -352,25 +354,26 @@ public final class TelekinesisBehaviorGameTests {
         helper.succeed();
     }
 
-    private static ServerPlayer player(GameTestHelper helper) {
+    private static ServerPlayer player(final GameTestHelper helper) {
         return (ServerPlayer) helper.makeMockServerPlayer(GameType.SURVIVAL);
     }
 
-    private static ServerPlayer enabledPlayer(GameTestHelper helper) {
+    private static ServerPlayer enabledPlayer(final GameTestHelper helper) {
         TelekinesisConfigManager.setEnabled(true);
-        ServerPlayer player = player(helper);
+        final ServerPlayer player = player(helper);
         TelekinesisPlayerSettings.setEnabled(player, true);
         player.getInventory().clearContent();
         return player;
     }
 
-    private static void destroy(GameTestHelper helper, ServerPlayer player) {
+    private static void destroy(final GameTestHelper helper, final ServerPlayer player) {
         check(
                 player.gameMode.destroyBlock(helper.absolutePos(DROP_POS)),
                 "Expected the test block to break");
     }
 
-    private static void run(GameTestHelper helper, CommandSourceStack source, String command) {
+    private static void run(
+            final GameTestHelper helper, final CommandSourceStack source, final String command) {
         try {
             check(
                     helper.getLevel()
@@ -385,13 +388,13 @@ public final class TelekinesisBehaviorGameTests {
         }
     }
 
-    private static void check(boolean value, String message) {
+    private static void check(final boolean value, final String message) {
         if (!value) {
             throw new AssertionError(message);
         }
     }
 
-    private static final class LifecycleCallbacks implements TelekinesisPlatform {
+    private static final class LifecycleCallbacks implements ITelekinesisPlatform {
         private Consumer<MinecraftServer> started;
         private Consumer<MinecraftServer> stopping;
 
@@ -401,18 +404,19 @@ public final class TelekinesisBehaviorGameTests {
         }
 
         @Override
-        public void registerCommands(Consumer<CommandDispatcher<CommandSourceStack>> callback) {
+        public void registerCommands(
+                final Consumer<CommandDispatcher<CommandSourceStack>> callback) {
             throw new UnsupportedOperationException();
         }
 
         @Override
-        public void registerServerStarted(Consumer<MinecraftServer> callback) {
-            started = callback;
+        public void registerServerStarted(final Consumer<MinecraftServer> callback) {
+            this.started = callback;
         }
 
         @Override
-        public void registerServerStopping(Consumer<MinecraftServer> callback) {
-            stopping = callback;
+        public void registerServerStopping(final Consumer<MinecraftServer> callback) {
+            this.stopping = callback;
         }
     }
 }

@@ -36,15 +36,15 @@ public final class TelekinesisVehicleGameTests {
 
     private TelekinesisVehicleGameTests() {}
 
-    public static void boatsBrokenByPlayerSendBoatAndContents(GameTestHelper helper) {
-        GameTestPlayer fixture = enabledPlayer(helper, "TkBoat", PLAYER_POS);
+    public static void boatsBrokenByPlayerSendBoatAndContents(final GameTestHelper helper) {
+        final GameTestPlayer fixture = enabledPlayer(helper, "TkBoat", PLAYER_POS);
         try {
-            ServerPlayer player = fixture.player();
-            ServerLevel level = helper.getLevel();
-            BlockPos at = helper.absolutePos(VEHICLE_POS);
+            final ServerPlayer player = fixture.player();
+            final ServerLevel level = helper.getLevel();
+            final BlockPos at = helper.absolutePos(VEHICLE_POS);
             player.getInventory().clearContent();
 
-            Boat boat = helper.spawn(EntityTypes.OAK_BOAT, VEHICLE_POS);
+            final Boat boat = helper.spawn(EntityTypes.OAK_BOAT, VEHICLE_POS);
             breakVehicle(boat, player);
 
             check(boat.isRemoved(), "The punches must break the boat");
@@ -54,7 +54,7 @@ public final class TelekinesisVehicleGameTests {
                     "A broken boat's item must not stay in the world");
 
             player.getInventory().clearContent();
-            ChestBoat chestBoat = helper.spawn(EntityTypes.OAK_CHEST_BOAT, VEHICLE_POS);
+            final ChestBoat chestBoat = helper.spawn(EntityTypes.OAK_CHEST_BOAT, VEHICLE_POS);
             chestBoat.setItem(0, new ItemStack(Items.EMERALD, 3));
             breakVehicle(chestBoat, player);
 
@@ -70,39 +70,41 @@ public final class TelekinesisVehicleGameTests {
         helper.succeed();
     }
 
-    public static void minecartsBrokenByPlayerSendCartAndContents(GameTestHelper helper) {
-        GameTestPlayer fixture = enabledPlayer(helper, "TkCarts", PLAYER_POS);
+    public static void minecartsBrokenByPlayerSendCartAndContents(final GameTestHelper helper) {
+        final GameTestPlayer fixture = enabledPlayer(helper, "TkCarts", PLAYER_POS);
         try {
-            ServerPlayer player = fixture.player();
-            ServerLevel level = helper.getLevel();
-            BlockPos at = helper.absolutePos(VEHICLE_POS);
+            final ServerPlayer player = fixture.player();
+            final ServerLevel level = helper.getLevel();
+            final BlockPos at = helper.absolutePos(VEHICLE_POS);
             player.getInventory().clearContent();
 
-            Minecart minecart = helper.spawn(EntityTypes.MINECART, VEHICLE_POS);
+            final Minecart minecart = helper.spawn(EntityTypes.MINECART, VEHICLE_POS);
             breakVehicle(minecart, player);
             checkCount(player, Items.MINECART, 1, "a minecart a player broke");
 
             player.getInventory().clearContent();
-            MinecartChest chestCart = helper.spawn(EntityTypes.CHEST_MINECART, VEHICLE_POS);
+            final MinecartChest chestCart = helper.spawn(EntityTypes.CHEST_MINECART, VEHICLE_POS);
             chestCart.setItem(0, new ItemStack(Items.EMERALD, 2));
             breakVehicle(chestCart, player);
             checkCount(player, Items.CHEST_MINECART, 1, "a chest minecart a player broke");
             checkCount(player, Items.EMERALD, 2, "the contents of a chest minecart");
 
             player.getInventory().clearContent();
-            MinecartHopper hopperCart = helper.spawn(EntityTypes.HOPPER_MINECART, VEHICLE_POS);
+            final MinecartHopper hopperCart =
+                    helper.spawn(EntityTypes.HOPPER_MINECART, VEHICLE_POS);
             hopperCart.setItem(0, new ItemStack(Items.DIAMOND, 4));
             breakVehicle(hopperCart, player);
             checkCount(player, Items.HOPPER_MINECART, 1, "a hopper minecart a player broke");
             checkCount(player, Items.DIAMOND, 4, "the contents of a hopper minecart");
 
             player.getInventory().clearContent();
-            MinecartFurnace furnaceCart = helper.spawn(EntityTypes.FURNACE_MINECART, VEHICLE_POS);
+            final MinecartFurnace furnaceCart =
+                    helper.spawn(EntityTypes.FURNACE_MINECART, VEHICLE_POS);
             breakVehicle(furnaceCart, player);
             checkCount(player, Items.FURNACE_MINECART, 1, "a furnace minecart a player broke");
 
             player.getInventory().clearContent();
-            MinecartTNT tntCart = helper.spawn(EntityTypes.TNT_MINECART, VEHICLE_POS);
+            final MinecartTNT tntCart = helper.spawn(EntityTypes.TNT_MINECART, VEHICLE_POS);
             // One hit that breaks it while it stands still: a moving or burning TNT minecart primes
             // instead of dropping, which is vanilla's own rule and not a break.
             check(
@@ -118,15 +120,15 @@ public final class TelekinesisVehicleGameTests {
         helper.succeed();
     }
 
-    public static void vehicleBrokenWithTheSettingOffStaysInTheWorld(GameTestHelper helper) {
-        GameTestPlayer fixture = enabledPlayer(helper, "TkCartOff", PLAYER_POS);
+    public static void vehicleBrokenWithTheSettingOffStaysInTheWorld(final GameTestHelper helper) {
+        final GameTestPlayer fixture = enabledPlayer(helper, "TkCartOff", PLAYER_POS);
         try {
-            ServerPlayer player = fixture.player();
-            ServerLevel level = helper.getLevel();
-            BlockPos at = helper.absolutePos(VEHICLE_POS);
+            final ServerPlayer player = fixture.player();
+            final ServerLevel level = helper.getLevel();
+            final BlockPos at = helper.absolutePos(VEHICLE_POS);
             player.getInventory().clearContent();
             check(TelekinesisPlayerSettings.setEnabled(player, false), "The preference must save");
-            MinecartChest cart = helper.spawn(EntityTypes.CHEST_MINECART, VEHICLE_POS);
+            final MinecartChest cart = helper.spawn(EntityTypes.CHEST_MINECART, VEHICLE_POS);
             cart.setItem(0, new ItemStack(Items.EMERALD, 3));
 
             breakVehicle(cart, player);
@@ -149,19 +151,19 @@ public final class TelekinesisVehicleGameTests {
 
     /// A creative player's punch discards a vehicle without dropping it, as it always did. What the
     /// game drops anyway on the way out, a chest boat's contents, stays in the world.
-    public static void creativeBreakOfVehicleStaysInTheWorld(GameTestHelper helper) {
+    public static void creativeBreakOfVehicleStaysInTheWorld(final GameTestHelper helper) {
         TelekinesisConfigManager.setEnabled(true);
         try (GameTestPlayer fixture =
                 GameTestPlayer.join(helper, "TkCartCreative")
                         .markLoaded()
                         .gameMode(GameType.CREATIVE)
                         .moveTo(helper, PLAYER_POS)) {
-            ServerPlayer player = fixture.player();
-            ServerLevel level = helper.getLevel();
-            BlockPos at = helper.absolutePos(VEHICLE_POS);
+            final ServerPlayer player = fixture.player();
+            final ServerLevel level = helper.getLevel();
+            final BlockPos at = helper.absolutePos(VEHICLE_POS);
             player.getInventory().clearContent();
             TelekinesisPlayerSettings.setEnabled(player, true);
-            ChestBoat chestBoat = helper.spawn(EntityTypes.OAK_CHEST_BOAT, VEHICLE_POS);
+            final ChestBoat chestBoat = helper.spawn(EntityTypes.OAK_CHEST_BOAT, VEHICLE_POS);
             chestBoat.setItem(0, new ItemStack(Items.EMERALD, 3));
 
             player.attack(chestBoat);
@@ -177,14 +179,14 @@ public final class TelekinesisVehicleGameTests {
     }
 
     /// Lava names no player, so the minecart and its contents stay where the game spawned them.
-    public static void vehicleBrokenWithoutAPlayerStaysInTheWorld(GameTestHelper helper) {
-        GameTestPlayer fixture = enabledPlayer(helper, "TkCartLava", PLAYER_POS);
+    public static void vehicleBrokenWithoutAPlayerStaysInTheWorld(final GameTestHelper helper) {
+        final GameTestPlayer fixture = enabledPlayer(helper, "TkCartLava", PLAYER_POS);
         try {
-            ServerPlayer player = fixture.player();
-            ServerLevel level = helper.getLevel();
-            BlockPos at = helper.absolutePos(VEHICLE_POS);
+            final ServerPlayer player = fixture.player();
+            final ServerLevel level = helper.getLevel();
+            final BlockPos at = helper.absolutePos(VEHICLE_POS);
             player.getInventory().clearContent();
-            MinecartChest cart = helper.spawn(EntityTypes.CHEST_MINECART, VEHICLE_POS);
+            final MinecartChest cart = helper.spawn(EntityTypes.CHEST_MINECART, VEHICLE_POS);
             cart.setItem(0, new ItemStack(Items.EMERALD, 3));
 
             check(
@@ -208,7 +210,7 @@ public final class TelekinesisVehicleGameTests {
 
     /// A vehicle breaks once its accumulated damage passes 40, and a punch deals a fifth of its
     /// damage while the attack cooldown runs, so keep punching rather than counting hits.
-    private static void breakVehicle(VehicleEntity vehicle, ServerPlayer player) {
+    private static void breakVehicle(final VehicleEntity vehicle, final ServerPlayer player) {
         player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.DIAMOND_SWORD));
         for (int punch = 0; punch < 40 && !vehicle.isRemoved(); punch++) {
             player.attack(vehicle);
@@ -216,7 +218,8 @@ public final class TelekinesisVehicleGameTests {
         check(vehicle.isRemoved(), "The player's punches must break the vehicle");
     }
 
-    private static int countNear(ServerLevel level, BlockPos pos, Item item, double radius) {
+    private static int countNear(
+            final ServerLevel level, final BlockPos pos, final Item item, final double radius) {
         return level.getEntitiesOfClass(ItemEntity.class, new AABB(pos).inflate(radius)).stream()
                 .filter(entity -> entity.getItem().is(item))
                 .mapToInt(entity -> entity.getItem().getCount())
