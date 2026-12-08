@@ -282,7 +282,7 @@
     "device": "CPU",
     "samples": 64,
     "threads": 2,
-    "duration_seconds": 89.60136423099902,
+    "duration_seconds": 112.99160037003458,
     "resolution": [
       1024,
       1024
@@ -290,11 +290,11 @@
     "noaudio": true,
     "display_server": false,
     "GPU_allocated": false,
-    "cgroup": "0::/user.slice/user-1000.slice/user@1000.service/app.slice/render-blender.service",
+    "cgroup": "0::/user.slice/user-1000.slice/user@1000.service/heavy.slice/heavy-3-2249957.scope",
     "resource_policy": "Watchdog shared Blender cgroup: total cap 3 cores, CPUWeight 20."
   },
   "PNG": {
-    "sha256": "ce455da29766644688936df069b6eef0144121ed2871b9618bc8633b8b299b81",
+    "sha256": "3b0259d52fb82d7f5cdb0b38fd8cfaaf1dc13d5d8bfa1ae01346696100d42964",
     "dimensions": [
       1024,
       1024
