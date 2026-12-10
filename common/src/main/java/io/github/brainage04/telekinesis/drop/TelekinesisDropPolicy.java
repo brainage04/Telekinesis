@@ -15,12 +15,12 @@ public final class TelekinesisDropPolicy implements DropPolicy {
     private TelekinesisDropPolicy() {}
 
     @Override
-    public boolean governs(ServerPlayer player) {
+    public boolean governs(final ServerPlayer player) {
         return true;
     }
 
     @Override
-    public boolean delivers(ServerPlayer player) {
+    public boolean delivers(final ServerPlayer player) {
         return TelekinesisPlayerSettings.isEffective(player);
     }
 }

@@ -6,7 +6,7 @@ import java.util.function.Consumer;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.server.MinecraftServer;
 
-public interface TelekinesisPlatform {
+public interface ITelekinesisPlatform {
     Path configDirectory();
 
     void registerCommands(Consumer<CommandDispatcher<CommandSourceStack>> callback);

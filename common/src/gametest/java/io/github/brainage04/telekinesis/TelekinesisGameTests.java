@@ -22,8 +22,8 @@ public final class TelekinesisGameTests {
 
     private TelekinesisGameTests() {}
 
-    public static void minedBlockDropGoesDirectlyToInventory(GameTestHelper context) {
-        ServerPlayer player = makeEnabledSurvivalPlayer(context);
+    public static void minedBlockDropGoesDirectlyToInventory(final GameTestHelper context) {
+        final ServerPlayer player = makeEnabledSurvivalPlayer(context);
         player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.DIAMOND_PICKAXE));
         context.setBlock(DROP_POS, Blocks.DIAMOND_ORE);
 
@@ -33,11 +33,11 @@ public final class TelekinesisGameTests {
         context.succeed();
     }
 
-    public static void blockExperienceGoesDirectlyToPlayer(GameTestHelper context) {
-        ServerPlayer player = makeEnabledSurvivalPlayer(context);
+    public static void blockExperienceGoesDirectlyToPlayer(final GameTestHelper context) {
+        final ServerPlayer player = makeEnabledSurvivalPlayer(context);
         player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.DIAMOND_PICKAXE));
         context.setBlock(DROP_POS, Blocks.DIAMOND_ORE);
-        int experienceBefore = player.totalExperience;
+        final int experienceBefore = player.totalExperience;
 
         assertDestroyed(player, context.absolutePos(DROP_POS));
         if (player.totalExperience <= experienceBefore) {
@@ -48,13 +48,13 @@ public final class TelekinesisGameTests {
         context.succeed();
     }
 
-    public static void randomLootResultGoesDirectlyToInventory(GameTestHelper context) {
-        ServerPlayer player = makeEnabledSurvivalPlayer(context);
+    public static void randomLootResultGoesDirectlyToInventory(final GameTestHelper context) {
+        final ServerPlayer player = makeEnabledSurvivalPlayer(context);
         player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.DIAMOND_SHOVEL));
         context.setBlock(DROP_POS, Blocks.GRAVEL);
 
         assertDestroyed(player, context.absolutePos(DROP_POS));
-        int resultCount = countItem(player, Items.GRAVEL) + countItem(player, Items.FLINT);
+        final int resultCount = countItem(player, Items.GRAVEL) + countItem(player, Items.FLINT);
         if (resultCount != 1) {
             throw new AssertionError("Expected one gravel loot result, found " + resultCount + ".");
         }
@@ -63,10 +63,11 @@ public final class TelekinesisGameTests {
         context.succeed();
     }
 
-    public static void multipleUniqueContainerDropsGoDirectlyToInventory(GameTestHelper context) {
-        ServerPlayer player = makeEnabledSurvivalPlayer(context);
+    public static void multipleUniqueContainerDropsGoDirectlyToInventory(
+            final GameTestHelper context) {
+        final ServerPlayer player = makeEnabledSurvivalPlayer(context);
         context.setBlock(DROP_POS, Blocks.CHEST);
-        ChestBlockEntity chest = context.getBlockEntity(DROP_POS, ChestBlockEntity.class);
+        final ChestBlockEntity chest = context.getBlockEntity(DROP_POS, ChestBlockEntity.class);
         chest.setItem(0, new ItemStack(Items.DIAMOND, 3));
         chest.setItem(1, new ItemStack(Items.EMERALD, 2));
 
@@ -78,18 +79,19 @@ public final class TelekinesisGameTests {
         context.succeed();
     }
 
-    public static void fullInventoryDropsRemainderAtPlayerFeet(GameTestHelper context) {
-        ServerPlayer player = makeEnabledSurvivalPlayer(context);
+    public static void fullInventoryDropsRemainderAtPlayerFeet(final GameTestHelper context) {
+        final ServerPlayer player = makeEnabledSurvivalPlayer(context);
         for (int slot = 0; slot < player.getInventory().getNonEquipmentItems().size(); slot++) {
             player.getInventory().setItem(slot, new ItemStack(Items.STONE, 64));
         }
-        Vec3 playerPosition = Vec3.atBottomCenterOf(context.absolutePos(new BlockPos(4, 1, 1)));
+        final Vec3 playerPosition =
+                Vec3.atBottomCenterOf(context.absolutePos(new BlockPos(4, 1, 1)));
         player.setPos(playerPosition.x(), playerPosition.y(), playerPosition.z());
         context.setBlock(DROP_POS, Blocks.CHEST);
 
         assertDestroyed(player, context.absolutePos(DROP_POS));
         assertItemCount(player, Items.CHEST, 0);
-        ItemEntity remainder =
+        final ItemEntity remainder =
                 context
                         .getLevel()
                         .getEntitiesOfClass(
@@ -111,14 +113,14 @@ public final class TelekinesisGameTests {
         context.succeed();
     }
 
-    public static void disabledServerConfigLeavesDropInWorld(GameTestHelper context) {
-        boolean previousValue = TelekinesisConfigManager.config().enabled();
+    public static void disabledServerConfigLeavesDropInWorld(final GameTestHelper context) {
+        final boolean previousValue = TelekinesisConfigManager.config().enabled();
         if (!TelekinesisConfigManager.setEnabled(false)) {
             throw new AssertionError("Expected the test to persist the disabled server setting.");
         }
 
         try {
-            ServerPlayer player = makeSurvivalPlayer(context);
+            final ServerPlayer player = makeSurvivalPlayer(context);
             TelekinesisPlayerSettings.setEnabled(player, true);
             player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.DIAMOND_PICKAXE));
             context.setBlock(DROP_POS, Blocks.DIAMOND_ORE);
@@ -133,8 +135,8 @@ public final class TelekinesisGameTests {
         context.succeed();
     }
 
-    public static void disabledPlayerPreferenceLeavesDropInWorld(GameTestHelper context) {
-        ServerPlayer player = makeSurvivalPlayer(context);
+    public static void disabledPlayerPreferenceLeavesDropInWorld(final GameTestHelper context) {
+        final ServerPlayer player = makeSurvivalPlayer(context);
         TelekinesisConfigManager.setEnabled(true);
         TelekinesisPlayerSettings.setEnabled(player, false);
         player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.DIAMOND_PICKAXE));
@@ -151,25 +153,26 @@ public final class TelekinesisGameTests {
         context.succeed();
     }
 
-    private static ServerPlayer makeEnabledSurvivalPlayer(GameTestHelper context) {
+    private static ServerPlayer makeEnabledSurvivalPlayer(final GameTestHelper context) {
         TelekinesisConfigManager.setEnabled(true);
-        ServerPlayer player = makeSurvivalPlayer(context);
+        final ServerPlayer player = makeSurvivalPlayer(context);
         TelekinesisPlayerSettings.setEnabled(player, true);
         return player;
     }
 
-    private static ServerPlayer makeSurvivalPlayer(GameTestHelper context) {
+    private static ServerPlayer makeSurvivalPlayer(final GameTestHelper context) {
         return (ServerPlayer) context.makeMockServerPlayer(GameType.SURVIVAL);
     }
 
-    private static void assertDestroyed(ServerPlayer player, BlockPos absolutePos) {
+    private static void assertDestroyed(final ServerPlayer player, final BlockPos absolutePos) {
         if (!player.gameMode.destroyBlock(absolutePos)) {
             throw new AssertionError("Expected the player to destroy the test block.");
         }
     }
 
-    private static void assertItemCount(ServerPlayer player, Item item, int expectedCount) {
-        int actualCount = countItem(player, item);
+    private static void assertItemCount(
+            final ServerPlayer player, final Item item, final int expectedCount) {
+        final int actualCount = countItem(player, item);
         if (actualCount != expectedCount) {
             throw new AssertionError(
                     "Expected "
@@ -182,9 +185,9 @@ public final class TelekinesisGameTests {
         }
     }
 
-    private static void assertItemEntityNearDrop(GameTestHelper context, Item item) {
-        BlockPos dropPosition = context.absolutePos(DROP_POS);
-        boolean present =
+    private static void assertItemEntityNearDrop(final GameTestHelper context, final Item item) {
+        final BlockPos dropPosition = context.absolutePos(DROP_POS);
+        final boolean present =
                 context
                         .getLevel()
                         .getEntitiesOfClass(
@@ -200,7 +203,7 @@ public final class TelekinesisGameTests {
         }
     }
 
-    private static int countItem(ServerPlayer player, Item item) {
+    private static int countItem(final ServerPlayer player, final Item item) {
         int count = 0;
         for (ItemStack stack : player.getInventory().getNonEquipmentItems()) {
             if (stack.is(item)) {

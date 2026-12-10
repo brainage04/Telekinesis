@@ -43,8 +43,8 @@ public final class TelekinesisLeafAndCreditGameTests {
 
     private TelekinesisLeafAndCreditGameTests() {}
 
-    private static boolean blastHit(GameTestPlayer fixture) {
-        EmbeddedChannel channel = fixture.channel();
+    private static boolean blastHit(final GameTestPlayer fixture) {
+        final EmbeddedChannel channel = fixture.channel();
         channel.runPendingTasks();
         channel.flushOutbound();
         boolean hit = false;
@@ -58,12 +58,12 @@ public final class TelekinesisLeafAndCreditGameTests {
         return hit;
     }
 
-    public static void decayedLeafOfAFelledTreePaysTheFeller(GameTestHelper helper) {
-        GameTestPlayer fixture = enabledPlayer(helper, "TkLeaves", PLAYER_POS);
-        ServerPlayer player = fixture.player();
+    public static void decayedLeafOfAFelledTreePaysTheFeller(final GameTestHelper helper) {
+        final GameTestPlayer fixture = enabledPlayer(helper, "TkLeaves", PLAYER_POS);
+        final ServerPlayer player = fixture.player();
         try {
-            BlockPos logPos = helper.absolutePos(LOG_POS);
-            BlockPos leafPos = logPos.above();
+            final BlockPos logPos = helper.absolutePos(LOG_POS);
+            final BlockPos leafPos = logPos.above();
             helper.setBlock(LOG_POS, Blocks.OAK_LOG);
             helper.setBlock(LOG_POS.above(), Blocks.OAK_LEAVES);
             player.getInventory().clearContent();
@@ -71,14 +71,14 @@ public final class TelekinesisLeafAndCreditGameTests {
             check(player.gameMode.destroyBlock(logPos), "The trunk must break");
             check(helper.getBlockState(LOG_POS).isAir(), "The trunk must be gone");
 
-            BlockState leaf = helper.getBlockState(LOG_POS.above());
+            final BlockState leaf = helper.getBlockState(LOG_POS.above());
             check(leaf.is(Blocks.OAK_LEAVES), "The leaf must still stand");
             helper.setBlock(LOG_POS.above(), Blocks.AIR);
             for (int roll = 0; roll < LEAF_ROLLS; roll++) {
                 Block.dropResources(leaf, helper.getLevel(), leafPos);
             }
 
-            int paid =
+            final int paid =
                     player.getInventory().countItem(Items.OAK_SAPLING)
                             + player.getInventory().countItem(Items.STICK)
                             + player.getInventory().countItem(Items.APPLE);
@@ -94,14 +94,14 @@ public final class TelekinesisLeafAndCreditGameTests {
         helper.succeed();
     }
 
-    public static void lastFellerWithTelekinesisOffKeepsTheirLeaves(GameTestHelper helper) {
-        GameTestPlayer first = enabledPlayer(helper, "TkFirstCut", PLAYER_POS);
-        GameTestPlayer last = enabledPlayer(helper, "TkLastCut", PLAYER_POS.east());
+    public static void lastFellerWithTelekinesisOffKeepsTheirLeaves(final GameTestHelper helper) {
+        final GameTestPlayer first = enabledPlayer(helper, "TkFirstCut", PLAYER_POS);
+        final GameTestPlayer last = enabledPlayer(helper, "TkLastCut", PLAYER_POS.east());
         try {
             TelekinesisPlayerSettings.setEnabled(last.player(), false);
-            BlockPos lower = LOG_POS;
-            BlockPos upper = LOG_POS.above();
-            BlockPos top = upper.above();
+            final BlockPos lower = LOG_POS;
+            final BlockPos upper = LOG_POS.above();
+            final BlockPos top = upper.above();
             helper.setBlock(lower, Blocks.OAK_LOG);
             helper.setBlock(upper, Blocks.OAK_LOG);
             for (BlockPos leaf :
@@ -118,9 +118,9 @@ public final class TelekinesisLeafAndCreditGameTests {
                     last.player().gameMode.destroyBlock(helper.absolutePos(upper)),
                     "The upper log must break");
 
-            BlockState leaf = helper.getBlockState(top);
+            final BlockState leaf = helper.getBlockState(top);
             check(leaf.is(Blocks.OAK_LEAVES), "The top leaf must still stand");
-            BlockPos leafPos = helper.absolutePos(top);
+            final BlockPos leafPos = helper.absolutePos(top);
             helper.getLevel()
                     .getEntitiesOfClass(ItemEntity.class, new AABB(leafPos).inflate(3.0D))
                     .forEach(ItemEntity::discard);
@@ -153,7 +153,7 @@ public final class TelekinesisLeafAndCreditGameTests {
         helper.succeed();
     }
 
-    private static int leafDrops(ServerPlayer player) {
+    private static int leafDrops(final ServerPlayer player) {
         return player.getInventory().countItem(Items.OAK_SAPLING)
                 + player.getInventory().countItem(Items.STICK)
                 + player.getInventory().countItem(Items.APPLE);
@@ -163,16 +163,17 @@ public final class TelekinesisLeafAndCreditGameTests {
     /// entity-ticking status (ChunkMap.java:128), the status the wait checks
     /// (ServerLevel.java:1929). An explosion reaches the entities of every loaded chunk, ticking or
     /// not (ServerExplosion.java:182, Visibility.java:22-30).
-    public static void respawnAnchorBlastPaysThePlayerWhoUsedIt(GameTestHelper helper) {
-        ServerLevel end = helper.getLevel().getServer().getLevel(Level.END);
+    public static void respawnAnchorBlastPaysThePlayerWhoUsedIt(final GameTestHelper helper) {
+        final ServerLevel end = helper.getLevel().getServer().getLevel(Level.END);
         check(end != null, "The test server must have an End");
-        BlockPos origin = helper.absolutePos(BlockPos.ZERO);
-        ChunkPos room = new ChunkPos((origin.getX() + 20_000) >> 4, (origin.getZ() + 64) >> 4);
-        BlockPos anchor = new BlockPos(room.getMinBlockX() + 8, 64, room.getMinBlockZ() + 8);
-        BlockPos chest = anchor.west(2);
-        GameTestPlayer fixture = enabledPlayer(helper, "TkAnchor", PLAYER_POS);
-        ServerPlayer player = fixture.player();
-        Runnable cleanup =
+        final BlockPos origin = helper.absolutePos(BlockPos.ZERO);
+        final ChunkPos room =
+                new ChunkPos((origin.getX() + 20_000) >> 4, (origin.getZ() + 64) >> 4);
+        final BlockPos anchor = new BlockPos(room.getMinBlockX() + 8, 64, room.getMinBlockZ() + 8);
+        final BlockPos chest = anchor.west(2);
+        final GameTestPlayer fixture = enabledPlayer(helper, "TkAnchor", PLAYER_POS);
+        final ServerPlayer player = fixture.player();
+        final Runnable cleanup =
                 () -> {
                     end.getEntitiesOfClass(ItemEntity.class, new AABB(anchor).inflate(8.0D))
                             .forEach(ItemEntity::discard);
@@ -183,7 +184,7 @@ public final class TelekinesisLeafAndCreditGameTests {
             end.setChunkForced(room.x(), room.z(), true);
             for (BlockPos pos :
                     BlockPos.betweenClosed(anchor.offset(-6, -1, -6), anchor.offset(6, 6, 6))) {
-                boolean shell =
+                final boolean shell =
                         pos.getY() == anchor.getY() - 1
                                 || pos.getY() == anchor.getY() + 6
                                 || Math.abs(pos.getX() - anchor.getX()) == 6

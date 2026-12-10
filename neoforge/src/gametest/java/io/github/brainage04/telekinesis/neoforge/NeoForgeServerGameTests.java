@@ -24,7 +24,7 @@ public final class NeoForgeServerGameTests {
     private NeoForgeServerGameTests() {}
 
     @SubscribeEvent
-    public static void registerTestFunctions(RegisterEvent event) {
+    public static void registerTestFunctions(final RegisterEvent event) {
         register(
                 event,
                 "mined_block_drop_goes_directly_to_inventory",
@@ -252,7 +252,7 @@ public final class NeoForgeServerGameTests {
     }
 
     private static void register(
-            RegisterEvent event, String path, Consumer<GameTestHelper> function) {
+            final RegisterEvent event, final String path, final Consumer<GameTestHelper> function) {
         event.register(
                 BuiltInRegistries.TEST_FUNCTION.key(),
                 Identifier.fromNamespaceAndPath(Telekinesis.MOD_ID, path),

@@ -42,13 +42,14 @@ public final class TelekinesisEntityAndCreditGameTests {
 
     private TelekinesisEntityAndCreditGameTests() {}
 
-    public static void armorStandBrokenByPlayerSendsStandAndEquipment(GameTestHelper helper) {
-        GameTestPlayer fixture = enabledPlayer(helper, "TkStand", PLAYER_POS);
+    public static void armorStandBrokenByPlayerSendsStandAndEquipment(final GameTestHelper helper) {
+        final GameTestPlayer fixture = enabledPlayer(helper, "TkStand", PLAYER_POS);
         try {
-            ServerPlayer player = fixture.player();
-            ServerLevel level = helper.getLevel();
-            BlockPos at = helper.absolutePos(STAND_POS);
-            ArmorStand stand = new ArmorStand(level, at.getX() + 0.5D, at.getY(), at.getZ() + 0.5D);
+            final ServerPlayer player = fixture.player();
+            final ServerLevel level = helper.getLevel();
+            final BlockPos at = helper.absolutePos(STAND_POS);
+            final ArmorStand stand =
+                    new ArmorStand(level, at.getX() + 0.5D, at.getY(), at.getZ() + 0.5D);
             stand.setItemSlot(EquipmentSlot.HEAD, new ItemStack(Items.IRON_HELMET));
             stand.setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(Items.DIAMOND_SWORD));
             check(level.addFreshEntity(stand), "The stand must spawn");
@@ -74,13 +75,13 @@ public final class TelekinesisEntityAndCreditGameTests {
         helper.succeed();
     }
 
-    public static void itemFramesBrokenByPlayerSendFramesAndContents(GameTestHelper helper) {
-        GameTestPlayer fixture = enabledPlayer(helper, "TkFrames", PLAYER_POS);
+    public static void itemFramesBrokenByPlayerSendFramesAndContents(final GameTestHelper helper) {
+        final GameTestPlayer fixture = enabledPlayer(helper, "TkFrames", PLAYER_POS);
         try {
-            ServerPlayer player = fixture.player();
-            ServerLevel level = helper.getLevel();
-            BlockPos wall = helper.absolutePos(FRAME_WALL);
-            ItemFrame frame =
+            final ServerPlayer player = fixture.player();
+            final ServerLevel level = helper.getLevel();
+            final BlockPos wall = helper.absolutePos(FRAME_WALL);
+            final ItemFrame frame =
                     hangingFrame(
                             level,
                             wall,
@@ -98,8 +99,8 @@ public final class TelekinesisEntityAndCreditGameTests {
                     countNear(level, wall.north(), Items.ITEM_FRAME, 6.0D) == 0,
                     "No frame item may stay in the world");
 
-            BlockPos glowWall = helper.absolutePos(GLOW_WALL);
-            ItemFrame glow =
+            final BlockPos glowWall = helper.absolutePos(GLOW_WALL);
+            final ItemFrame glow =
                     hangingFrame(
                             level,
                             glowWall,
@@ -118,14 +119,14 @@ public final class TelekinesisEntityAndCreditGameTests {
         helper.succeed();
     }
 
-    public static void paintingBrokenByPlayerSendsThePainting(GameTestHelper helper) {
-        GameTestPlayer fixture = enabledPlayer(helper, "TkPainting", PLAYER_POS);
+    public static void paintingBrokenByPlayerSendsThePainting(final GameTestHelper helper) {
+        final GameTestPlayer fixture = enabledPlayer(helper, "TkPainting", PLAYER_POS);
         try {
-            ServerPlayer player = fixture.player();
-            ServerLevel level = helper.getLevel();
-            BlockPos wall = helper.absolutePos(FRAME_WALL);
+            final ServerPlayer player = fixture.player();
+            final ServerLevel level = helper.getLevel();
+            final BlockPos wall = helper.absolutePos(FRAME_WALL);
             level.setBlockAndUpdate(wall, Blocks.STONE.defaultBlockState());
-            Painting painting =
+            final Painting painting =
                     new Painting(
                             level,
                             wall.north(),
@@ -147,17 +148,17 @@ public final class TelekinesisEntityAndCreditGameTests {
         helper.succeed();
     }
 
-    public static void cushionBrokenByPlayerSendsTheCushion(GameTestHelper helper) {
-        GameTestPlayer fixture = enabledPlayer(helper, "TkCushion", PLAYER_POS);
+    public static void cushionBrokenByPlayerSendsTheCushion(final GameTestHelper helper) {
+        final GameTestPlayer fixture = enabledPlayer(helper, "TkCushion", PLAYER_POS);
         try {
-            ServerPlayer player = fixture.player();
-            ServerLevel level = helper.getLevel();
-            BlockPos at = helper.absolutePos(STAND_POS);
-            Cushion cushion = new Cushion(EntityTypes.CUSHION, level);
+            final ServerPlayer player = fixture.player();
+            final ServerLevel level = helper.getLevel();
+            final BlockPos at = helper.absolutePos(STAND_POS);
+            final Cushion cushion = new Cushion(EntityTypes.CUSHION, level);
             cushion.setColor(DyeColor.LIGHT_BLUE);
             cushion.setPos(at.getX() + 0.5D, at.getY(), at.getZ() + 0.5D);
             check(level.addFreshEntity(cushion), "The cushion must spawn");
-            Item dyedCushion = Items.CUSHION.pick(DyeColor.LIGHT_BLUE);
+            final Item dyedCushion = Items.CUSHION.pick(DyeColor.LIGHT_BLUE);
 
             player.attack(cushion);
 
@@ -172,14 +173,15 @@ public final class TelekinesisEntityAndCreditGameTests {
         helper.succeed();
     }
 
-    public static void brokenEntityWithTheSettingOffStaysInTheWorld(GameTestHelper helper) {
-        GameTestPlayer fixture = enabledPlayer(helper, "TkStandOff", PLAYER_POS);
+    public static void brokenEntityWithTheSettingOffStaysInTheWorld(final GameTestHelper helper) {
+        final GameTestPlayer fixture = enabledPlayer(helper, "TkStandOff", PLAYER_POS);
         try {
-            ServerPlayer player = fixture.player();
-            ServerLevel level = helper.getLevel();
+            final ServerPlayer player = fixture.player();
+            final ServerLevel level = helper.getLevel();
             check(TelekinesisPlayerSettings.setEnabled(player, false), "The preference must save");
-            BlockPos at = helper.absolutePos(STAND_POS);
-            ArmorStand stand = new ArmorStand(level, at.getX() + 0.5D, at.getY(), at.getZ() + 0.5D);
+            final BlockPos at = helper.absolutePos(STAND_POS);
+            final ArmorStand stand =
+                    new ArmorStand(level, at.getX() + 0.5D, at.getY(), at.getZ() + 0.5D);
             stand.setItemSlot(EquipmentSlot.HEAD, new ItemStack(Items.IRON_HELMET));
             check(level.addFreshEntity(stand), "The stand must spawn");
             player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.IRON_SWORD));
@@ -205,12 +207,12 @@ public final class TelekinesisEntityAndCreditGameTests {
 
     /// A hit from the player, then a death from something else inside the game's five seconds: the
     /// game credits the player, so the loot is theirs.
-    public static void killCreditedAfterThePlayersHitGoesToKiller(GameTestHelper helper) {
-        GameTestPlayer fixture = enabledPlayer(helper, "TkIndirect", PLAYER_POS);
+    public static void killCreditedAfterThePlayersHitGoesToKiller(final GameTestHelper helper) {
+        final GameTestPlayer fixture = enabledPlayer(helper, "TkIndirect", PLAYER_POS);
         try {
-            ServerPlayer player = fixture.player();
-            ServerLevel level = helper.getLevel();
-            Husk husk = probeMob(helper, "tk_indirect", MOB_POS);
+            final ServerPlayer player = fixture.player();
+            final ServerLevel level = helper.getLevel();
+            final Husk husk = probeMob(helper, "tk_indirect", MOB_POS);
             husk.setHealth(20.0F);
             player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.IRON_SWORD));
             player.attack(husk);
@@ -234,11 +236,12 @@ public final class TelekinesisEntityAndCreditGameTests {
 
     /// The game credits a kill through its last-hurt record alone, with its 100-tick player timer
     /// already out; the player who gets the kill statistic gets the loot.
-    public static void killCreditedOnlyByTheLastHurtRecordGoesToKiller(GameTestHelper helper) {
-        GameTestPlayer fixture = enabledPlayer(helper, "TkRecord", PLAYER_POS);
+    public static void killCreditedOnlyByTheLastHurtRecordGoesToKiller(
+            final GameTestHelper helper) {
+        final GameTestPlayer fixture = enabledPlayer(helper, "TkRecord", PLAYER_POS);
         try {
-            ServerPlayer player = fixture.player();
-            Husk husk = probeMob(helper, "tk_record", MOB_POS);
+            final ServerPlayer player = fixture.player();
+            final Husk husk = probeMob(helper, "tk_record", MOB_POS);
             husk.setLastHurtByMob(player);
             check(
                     husk.getLastHurtByPlayerMemoryTime() == 0,
@@ -260,14 +263,14 @@ public final class TelekinesisEntityAndCreditGameTests {
 
     /// A death the game credits to a mob is not the player's: the loot stays in the world, as it
     /// does for a kill nobody is credited with.
-    public static void killCreditedToAMobStaysInTheWorld(GameTestHelper helper) {
-        GameTestPlayer fixture = enabledPlayer(helper, "TkMobKill", PLAYER_POS);
+    public static void killCreditedToAMobStaysInTheWorld(final GameTestHelper helper) {
+        final GameTestPlayer fixture = enabledPlayer(helper, "TkMobKill", PLAYER_POS);
         try {
-            ServerPlayer player = fixture.player();
-            ServerLevel level = helper.getLevel();
+            final ServerPlayer player = fixture.player();
+            final ServerLevel level = helper.getLevel();
             player.getInventory().clearContent();
-            Husk attacker = probeMob(helper, "tk_attacker", new BlockPos(5, 1, 1));
-            Husk victim = probeMob(helper, "tk_victim", MOB_POS);
+            final Husk attacker = probeMob(helper, "tk_attacker", new BlockPos(5, 1, 1));
+            final Husk victim = probeMob(helper, "tk_victim", MOB_POS);
             victim.setHealth(20.0F);
 
             victim.hurtServer(level, level.damageSources().mobAttack(attacker), 1.0F);
@@ -288,14 +291,18 @@ public final class TelekinesisEntityAndCreditGameTests {
     }
 
     private static ItemFrame hangingFrame(
-            ServerLevel level, BlockPos wall, ItemFrame frame, Item content) {
+            final ServerLevel level,
+            final BlockPos wall,
+            final ItemFrame frame,
+            final Item content) {
         level.setBlockAndUpdate(wall, Blocks.STONE.defaultBlockState());
         frame.setItem(new ItemStack(content));
         check(level.addFreshEntity(frame), "The " + content + " frame must spawn");
         return frame;
     }
 
-    private static int countNear(ServerLevel level, BlockPos pos, Item item, double radius) {
+    private static int countNear(
+            final ServerLevel level, final BlockPos pos, final Item item, final double radius) {
         return level.getEntitiesOfClass(ItemEntity.class, new AABB(pos).inflate(radius)).stream()
                 .filter(entity -> entity.getItem().is(item))
                 .mapToInt(entity -> entity.getItem().getCount())

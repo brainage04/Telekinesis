@@ -6,275 +6,275 @@ import net.minecraft.gametest.framework.GameTestHelper;
 public class TelekinesisGameTest {
 
     @GameTest
-    public void minedBlockDropGoesDirectlyToInventory(GameTestHelper context) {
+    public void minedBlockDropGoesDirectlyToInventory(final GameTestHelper context) {
         TelekinesisGameTests.minedBlockDropGoesDirectlyToInventory(context);
     }
 
     @GameTest
-    public void blockExperienceGoesDirectlyToPlayer(GameTestHelper context) {
+    public void blockExperienceGoesDirectlyToPlayer(final GameTestHelper context) {
         TelekinesisGameTests.blockExperienceGoesDirectlyToPlayer(context);
     }
 
     @GameTest
-    public void randomLootResultGoesDirectlyToInventory(GameTestHelper context) {
+    public void randomLootResultGoesDirectlyToInventory(final GameTestHelper context) {
         TelekinesisGameTests.randomLootResultGoesDirectlyToInventory(context);
     }
 
     @GameTest
-    public void multipleUniqueContainerDropsGoDirectlyToInventory(GameTestHelper context) {
+    public void multipleUniqueContainerDropsGoDirectlyToInventory(final GameTestHelper context) {
         TelekinesisGameTests.multipleUniqueContainerDropsGoDirectlyToInventory(context);
     }
 
     @GameTest
-    public void fullInventoryDropsRemainderAtPlayerFeet(GameTestHelper context) {
+    public void fullInventoryDropsRemainderAtPlayerFeet(final GameTestHelper context) {
         TelekinesisGameTests.fullInventoryDropsRemainderAtPlayerFeet(context);
     }
 
     @GameTest
-    public void disabledServerConfigLeavesDropInWorld(GameTestHelper context) {
+    public void disabledServerConfigLeavesDropInWorld(final GameTestHelper context) {
         TelekinesisGameTests.disabledServerConfigLeavesDropInWorld(context);
     }
 
     @GameTest
-    public void disabledPlayerPreferenceLeavesDropInWorld(GameTestHelper context) {
+    public void disabledPlayerPreferenceLeavesDropInWorld(final GameTestHelper context) {
         TelekinesisGameTests.disabledPlayerPreferenceLeavesDropInWorld(context);
     }
 
     @GameTest
-    public void personalCommandsAndOperatorPermissions(GameTestHelper context) {
+    public void personalCommandsAndOperatorPermissions(final GameTestHelper context) {
         TelekinesisBehaviorGameTests.personalCommandsAndOperatorPermissions(context);
     }
 
     @GameTest
-    public void operatorCommandsSaveAndReload(GameTestHelper context) {
+    public void operatorCommandsSaveAndReload(final GameTestHelper context) {
         TelekinesisBehaviorGameTests.operatorCommandsSaveAndReload(context);
     }
 
     @GameTest
-    public void partialInventoryConservesOverflow(GameTestHelper context) {
+    public void partialInventoryConservesOverflow(final GameTestHelper context) {
         TelekinesisBehaviorGameTests.partialInventoryConservesOverflow(context);
     }
 
     @GameTest
-    public void silkTouchPreservesLootAndSuppressesExperience(GameTestHelper context) {
+    public void silkTouchPreservesLootAndSuppressesExperience(final GameTestHelper context) {
         TelekinesisBehaviorGameTests.silkTouchPreservesLootAndSuppressesExperience(context);
     }
 
     @GameTest
-    public void experienceRepairsMendingBeforeAwardingPoints(GameTestHelper context) {
+    public void experienceRepairsMendingBeforeAwardingPoints(final GameTestHelper context) {
         TelekinesisBehaviorGameTests.experienceRepairsMendingBeforeAwardingPoints(context);
     }
 
     @GameTest
-    public void unrelatedSpawnsRemainInWorldAfterBreak(GameTestHelper context) {
+    public void unrelatedSpawnsRemainInWorldAfterBreak(final GameTestHelper context) {
         TelekinesisBehaviorGameTests.unrelatedSpawnsRemainInWorldAfterBreak(context);
     }
 
     @GameTest
-    public void nestedBreaksRestoreOuterPlayer(GameTestHelper context) {
+    public void nestedBreaksRestoreOuterPlayer(final GameTestHelper context) {
         TelekinesisBehaviorGameTests.nestedBreaksRestoreOuterPlayer(context);
     }
 
     @GameTest
-    public void preferencesSurviveServerLifecycle(GameTestHelper context) {
+    public void preferencesSurviveServerLifecycle(final GameTestHelper context) {
         TelekinesisBehaviorGameTests.preferencesSurviveServerLifecycle(context);
     }
 
     @GameTest
-    public void unreadablePreferencesAreNotOverwritten(GameTestHelper context) {
+    public void unreadablePreferencesAreNotOverwritten(final GameTestHelper context) {
         TelekinesisBehaviorGameTests.unreadablePreferencesAreNotOverwritten(context);
     }
 
     @GameTest
-    public void preferencesFromPreviousVersionLoad(GameTestHelper context) {
+    public void preferencesFromPreviousVersionLoad(final GameTestHelper context) {
         TelekinesisBehaviorGameTests.preferencesFromPreviousVersionLoad(context);
     }
 
     @GameTest
-    public void meleeKillSendsLootEquipmentAndExperienceToKiller(GameTestHelper context) {
+    public void meleeKillSendsLootEquipmentAndExperienceToKiller(final GameTestHelper context) {
         TelekinesisKillAndExplosionGameTests.meleeKillSendsLootEquipmentAndExperienceToKiller(
                 context);
     }
 
     @GameTest(maxTicks = 100)
-    public void projectileKillSendsLootToShooter(GameTestHelper context) {
+    public void projectileKillSendsLootToShooter(final GameTestHelper context) {
         TelekinesisKillAndExplosionGameTests.projectileKillSendsLootToShooter(context);
     }
 
     @GameTest
-    public void lootingAppliesToCapturedLoot(GameTestHelper context) {
+    public void lootingAppliesToCapturedLoot(final GameTestHelper context) {
         TelekinesisKillAndExplosionGameTests.lootingAppliesToCapturedLoot(context);
     }
 
     @GameTest
-    public void fullInventoryDropsKillLootAtKillerFeet(GameTestHelper context) {
+    public void fullInventoryDropsKillLootAtKillerFeet(final GameTestHelper context) {
         TelekinesisKillAndExplosionGameTests.fullInventoryDropsKillLootAtKillerFeet(context);
     }
 
     @GameTest(maxTicks = 100, padding = 16)
-    public void tntLitByPlayerSendsBlockDropsToPlayer(GameTestHelper context) {
+    public void tntLitByPlayerSendsBlockDropsToPlayer(final GameTestHelper context) {
         TelekinesisKillAndExplosionGameTests.tntLitByPlayerSendsBlockDropsToPlayer(context);
     }
 
     @GameTest(maxTicks = 100, padding = 16)
-    public void explosionWithoutPlayerLeavesDropsInWorld(GameTestHelper context) {
+    public void explosionWithoutPlayerLeavesDropsInWorld(final GameTestHelper context) {
         TelekinesisKillAndExplosionGameTests.explosionWithoutPlayerLeavesDropsInWorld(context);
     }
 
     @GameTest
-    public void mobDeathWithoutPlayerLeavesDropsInWorld(GameTestHelper context) {
+    public void mobDeathWithoutPlayerLeavesDropsInWorld(final GameTestHelper context) {
         TelekinesisKillAndExplosionGameTests.mobDeathWithoutPlayerLeavesDropsInWorld(context);
     }
 
     @GameTest
-    public void anotherPlayersKillGoesToThatPlayer(GameTestHelper context) {
+    public void anotherPlayersKillGoesToThatPlayer(final GameTestHelper context) {
         TelekinesisKillAndExplosionGameTests.anotherPlayersKillGoesToThatPlayer(context);
     }
 
     @GameTest(maxTicks = 100, padding = 16)
-    public void deadTntOwnerLeavesDropsInWorld(GameTestHelper context) {
+    public void deadTntOwnerLeavesDropsInWorld(final GameTestHelper context) {
         TelekinesisKillAndExplosionGameTests.deadTntOwnerLeavesDropsInWorld(context);
     }
 
     @GameTest
-    public void deadKillerLeavesKillLootInWorld(GameTestHelper context) {
+    public void deadKillerLeavesKillLootInWorld(final GameTestHelper context) {
         TelekinesisKillAndExplosionGameTests.deadKillerLeavesKillLootInWorld(context);
     }
 
     @GameTest(maxTicks = 200)
-    public void expiredKillCreditLeavesKillLootInWorld(GameTestHelper context) {
+    public void expiredKillCreditLeavesKillLootInWorld(final GameTestHelper context) {
         TelekinesisKillAndExplosionGameTests.expiredKillCreditLeavesKillLootInWorld(context);
     }
 
     @GameTest
-    public void killCreditedAfterThePlayersHitGoesToKiller(GameTestHelper context) {
+    public void killCreditedAfterThePlayersHitGoesToKiller(final GameTestHelper context) {
         TelekinesisEntityAndCreditGameTests.killCreditedAfterThePlayersHitGoesToKiller(context);
     }
 
     @GameTest
-    public void killCreditedOnlyByTheLastHurtRecordGoesToKiller(GameTestHelper context) {
+    public void killCreditedOnlyByTheLastHurtRecordGoesToKiller(final GameTestHelper context) {
         TelekinesisEntityAndCreditGameTests.killCreditedOnlyByTheLastHurtRecordGoesToKiller(
                 context);
     }
 
     @GameTest
-    public void armorStandBrokenByPlayerSendsStandAndEquipment(GameTestHelper context) {
+    public void armorStandBrokenByPlayerSendsStandAndEquipment(final GameTestHelper context) {
         TelekinesisEntityAndCreditGameTests.armorStandBrokenByPlayerSendsStandAndEquipment(context);
     }
 
     @GameTest
-    public void itemFramesBrokenByPlayerSendFramesAndContents(GameTestHelper context) {
+    public void itemFramesBrokenByPlayerSendFramesAndContents(final GameTestHelper context) {
         TelekinesisEntityAndCreditGameTests.itemFramesBrokenByPlayerSendFramesAndContents(context);
     }
 
     @GameTest
-    public void paintingBrokenByPlayerSendsThePainting(GameTestHelper context) {
+    public void paintingBrokenByPlayerSendsThePainting(final GameTestHelper context) {
         TelekinesisEntityAndCreditGameTests.paintingBrokenByPlayerSendsThePainting(context);
     }
 
     @GameTest
-    public void cushionBrokenByPlayerSendsTheCushion(GameTestHelper context) {
+    public void cushionBrokenByPlayerSendsTheCushion(final GameTestHelper context) {
         TelekinesisEntityAndCreditGameTests.cushionBrokenByPlayerSendsTheCushion(context);
     }
 
     @GameTest
-    public void brokenEntityWithTheSettingOffStaysInTheWorld(GameTestHelper context) {
+    public void brokenEntityWithTheSettingOffStaysInTheWorld(final GameTestHelper context) {
         TelekinesisEntityAndCreditGameTests.brokenEntityWithTheSettingOffStaysInTheWorld(context);
     }
 
     @GameTest
-    public void playerDeathInsideAnotherScopeStaysInWorld(GameTestHelper context) {
+    public void playerDeathInsideAnotherScopeStaysInWorld(final GameTestHelper context) {
         TelekinesisKillAndExplosionGameTests.playerDeathInsideAnotherScopeStaysInWorld(context);
     }
 
     @GameTest(maxTicks = 300, padding = 16)
-    public void dragonDeathExperienceGoesToKiller(GameTestHelper context) {
+    public void dragonDeathExperienceGoesToKiller(final GameTestHelper context) {
         TelekinesisKillAndExplosionGameTests.dragonDeathExperienceGoesToKiller(context);
     }
 
     @GameTest
-    public void tamedWolfKillGoesToOwner(GameTestHelper context) {
+    public void tamedWolfKillGoesToOwner(final GameTestHelper context) {
         TelekinesisKillAndExplosionGameTests.tamedWolfKillGoesToOwner(context);
     }
 
     @GameTest(maxTicks = 60)
-    public void harmingPotionKillGoesToThrower(GameTestHelper context) {
+    public void harmingPotionKillGoesToThrower(final GameTestHelper context) {
         TelekinesisKillAndExplosionGameTests.harmingPotionKillGoesToThrower(context);
     }
 
     @GameTest(maxTicks = 150, padding = 16)
-    public void chainedTntCreditsPlayerWhoLitTheFirst(GameTestHelper context) {
+    public void chainedTntCreditsPlayerWhoLitTheFirst(final GameTestHelper context) {
         TelekinesisKillAndExplosionGameTests.chainedTntCreditsPlayerWhoLitTheFirst(context);
     }
 
     @GameTest
-    public void killedPlayersDropsStayInWorld(GameTestHelper context) {
+    public void killedPlayersDropsStayInWorld(final GameTestHelper context) {
         TelekinesisKillAndExplosionGameTests.killedPlayersDropsStayInWorld(context);
     }
 
     @GameTest
-    public void commandItemsAreNotCaptured(GameTestHelper context) {
+    public void commandItemsAreNotCaptured(final GameTestHelper context) {
         TelekinesisKillAndExplosionGameTests.commandItemsAreNotCaptured(context);
     }
 
     @GameTest
-    public void decayedLeafOfAFelledTreePaysTheFeller(GameTestHelper context) {
+    public void decayedLeafOfAFelledTreePaysTheFeller(final GameTestHelper context) {
         TelekinesisLeafAndCreditGameTests.decayedLeafOfAFelledTreePaysTheFeller(context);
     }
 
     @GameTest
-    public void lastFellerWithTelekinesisOffKeepsTheirLeaves(GameTestHelper context) {
+    public void lastFellerWithTelekinesisOffKeepsTheirLeaves(final GameTestHelper context) {
         TelekinesisLeafAndCreditGameTests.lastFellerWithTelekinesisOffKeepsTheirLeaves(context);
     }
 
     @GameTest(maxTicks = 100)
-    public void respawnAnchorBlastPaysThePlayerWhoUsedIt(GameTestHelper context) {
+    public void respawnAnchorBlastPaysThePlayerWhoUsedIt(final GameTestHelper context) {
         TelekinesisLeafAndCreditGameTests.respawnAnchorBlastPaysThePlayerWhoUsedIt(context);
     }
 
     @GameTest(maxTicks = 100, padding = 16)
-    public void netherBedExplosionSendsBlockDropsToUser(GameTestHelper context) {
+    public void netherBedExplosionSendsBlockDropsToUser(final GameTestHelper context) {
         TelekinesisKillAndExplosionGameTests.netherBedExplosionSendsBlockDropsToUser(context);
     }
 
     @GameTest(maxTicks = 100, padding = 16)
-    public void overworldRespawnAnchorExplosionSendsBlockDropsToUser(GameTestHelper context) {
+    public void overworldRespawnAnchorExplosionSendsBlockDropsToUser(final GameTestHelper context) {
         TelekinesisKillAndExplosionGameTests.overworldRespawnAnchorExplosionSendsBlockDropsToUser(
                 context);
     }
 
     @GameTest(maxTicks = 100, padding = 16)
-    public void bedExplosionIsCreditedToThePlayerWhoUsedIt(GameTestHelper context) {
+    public void bedExplosionIsCreditedToThePlayerWhoUsedIt(final GameTestHelper context) {
         TelekinesisKillAndExplosionGameTests.bedExplosionIsCreditedToThePlayerWhoUsedIt(context);
     }
 
     @GameTest
-    public void killCreditedToAMobStaysInTheWorld(GameTestHelper context) {
+    public void killCreditedToAMobStaysInTheWorld(final GameTestHelper context) {
         TelekinesisEntityAndCreditGameTests.killCreditedToAMobStaysInTheWorld(context);
     }
 
     @GameTest
-    public void boatsBrokenByPlayerSendBoatAndContents(GameTestHelper context) {
+    public void boatsBrokenByPlayerSendBoatAndContents(final GameTestHelper context) {
         TelekinesisVehicleGameTests.boatsBrokenByPlayerSendBoatAndContents(context);
     }
 
     @GameTest
-    public void minecartsBrokenByPlayerSendCartAndContents(GameTestHelper context) {
+    public void minecartsBrokenByPlayerSendCartAndContents(final GameTestHelper context) {
         TelekinesisVehicleGameTests.minecartsBrokenByPlayerSendCartAndContents(context);
     }
 
     @GameTest
-    public void vehicleBrokenWithTheSettingOffStaysInTheWorld(GameTestHelper context) {
+    public void vehicleBrokenWithTheSettingOffStaysInTheWorld(final GameTestHelper context) {
         TelekinesisVehicleGameTests.vehicleBrokenWithTheSettingOffStaysInTheWorld(context);
     }
 
     @GameTest
-    public void creativeBreakOfVehicleStaysInTheWorld(GameTestHelper context) {
+    public void creativeBreakOfVehicleStaysInTheWorld(final GameTestHelper context) {
         TelekinesisVehicleGameTests.creativeBreakOfVehicleStaysInTheWorld(context);
     }
 
     @GameTest
-    public void vehicleBrokenWithoutAPlayerStaysInTheWorld(GameTestHelper context) {
+    public void vehicleBrokenWithoutAPlayerStaysInTheWorld(final GameTestHelper context) {
         TelekinesisVehicleGameTests.vehicleBrokenWithoutAPlayerStaysInTheWorld(context);
     }
 }

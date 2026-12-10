@@ -26,8 +26,8 @@ public final class NeoForgeLivingDropsGameTests {
     private NeoForgeLivingDropsGameTests() {}
 
     @SubscribeEvent
-    public static void addExtraDrop(LivingDropsEvent event) {
-        LivingEntity entity = event.getEntity();
+    public static void addExtraDrop(final LivingDropsEvent event) {
+        final LivingEntity entity = event.getEntity();
         if (entity.entityTags().contains(EXTRA_DROP_TAG)) {
             event.getDrops()
                     .add(
@@ -40,14 +40,14 @@ public final class NeoForgeLivingDropsGameTests {
         }
     }
 
-    public static void livingDropsEventItemGoesToKillerOnce(GameTestHelper helper) {
-        GameTestPlayer fixture =
+    public static void livingDropsEventItemGoesToKillerOnce(final GameTestHelper helper) {
+        final GameTestPlayer fixture =
                 TelekinesisKillAndExplosionGameTests.enabledPlayer(
                         helper, "TkNeoDrops", PLAYER_POS);
         try {
-            ServerPlayer player = fixture.player();
+            final ServerPlayer player = fixture.player();
             player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.DIAMOND_SWORD));
-            Husk husk =
+            final Husk husk =
                     TelekinesisKillAndExplosionGameTests.probeMob(helper, EXTRA_DROP_TAG, MOB_POS);
 
             player.attack(husk);
