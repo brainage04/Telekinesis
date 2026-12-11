@@ -5,5 +5,10 @@
   ],
   "additional_categories": [
     "game-mechanics"
-  ]
+  ],
+  "dependency_overrides": {
+    "brainagelib": {
+      "project_slug": "brainage-lib"
+    }
+  }
 }
