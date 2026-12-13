@@ -943,6 +943,7 @@ public final class TelekinesisShowcase {
                                             hit
                                                     ? GOLEM_VICTIM_AFTER_HIT_HEALTH
                                                     : GOLEM_VICTIM_HEALTH));
+                            husk.get().setTarget(player);
                             golem.set(spawnGolem(level, golemAt));
                             player.getInventory().setItem(0, new ItemStack(Items.DIAMOND_SWORD));
                             giveResistance(player);
@@ -1106,6 +1107,7 @@ public final class TelekinesisShowcase {
                         player -> {
                             final ServerLevel level = player.level();
                             husk.set(spawnHusk(level, huskAt, WOLF_VICTIM_HEALTH));
+                            husk.get().setTarget(player);
                             final Wolf pet =
                                     EntityTypes.WOLF.create(level, EntitySpawnReason.COMMAND);
                             check(pet != null, "The wolf take needs its wolf");
@@ -1183,6 +1185,7 @@ public final class TelekinesisShowcase {
                         player -> {
                             final ServerLevel level = player.level();
                             husk.set(spawnHusk(level, huskAt, BOTH_VICTIM_HEALTH));
+                            husk.get().setTarget(player);
                             golem.set(spawnGolem(level, golemAt));
                             player.getInventory().setItem(0, new ItemStack(Items.DIAMOND_SWORD));
                             giveResistance(player);
@@ -1257,6 +1260,7 @@ public final class TelekinesisShowcase {
                         player -> {
                             final ServerLevel level = player.level();
                             husk.set(spawnHusk(level, huskAt, BOTH_VICTIM_HEALTH));
+                            husk.get().setTarget(player);
                             final Wolf pet =
                                     EntityTypes.WOLF.create(level, EntitySpawnReason.COMMAND);
                             check(pet != null, "The wolf take needs its wolf");
@@ -1341,7 +1345,6 @@ public final class TelekinesisShowcase {
             final ClientGameTestContext context,
             final TestDedicatedServerContext server,
             final Mob mob) {
-        server.runOnServer(minecraftServer -> mob.setTarget(player(minecraftServer)));
         ClientGameTestStages.hold(context, MOB_WINDUP_HOLD_TICKS);
         ClientGameTestWaits.waitForServer(
                 context,
