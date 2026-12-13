@@ -1,70 +1,162 @@
 {
-  "telekinesis.mining": {
-    "title": "Mining a block",
-    "subtitle": "Diamonds (Fortune III) and XP go straight to you"
+  "telekinesis.mining.off": {
+    "title": "Mining, Telekinesis off",
+    "subtitle": "Vanilla behaviour (the drop and the XP spawn where the block broke)"
   },
-  "telekinesis.chest": {
-    "title": "Breaking a chest",
+  "telekinesis.mining.on": {
+    "title": "Mining, Telekinesis on",
+    "subtitle": "The drop and the XP go straight to you"
+  },
+  "telekinesis.chest.off": {
+    "title": "Breaking a chest, Telekinesis off",
+    "subtitle": "The chest and its stacks spill on the floor"
+  },
+  "telekinesis.chest.on": {
+    "title": "Breaking a chest, Telekinesis on",
     "subtitle": "The chest and its stacks go straight to you"
   },
-  "telekinesis.tree": {
-    "title": "Felling a tree",
-    "subtitle": "Logs, then the leaf drops, go to the feller"
+  "telekinesis.tree.off": {
+    "title": "Felling a tree, Telekinesis off",
+    "subtitle": "Vanilla behaviour (only the drops that land near you reach you)"
   },
-  "telekinesis.mob": {
-    "title": "Killing a mob",
-    "subtitle": "The husk's loot, sword and XP go to its killer"
+  "telekinesis.tree.on": {
+    "title": "Felling a tree, Telekinesis on",
+    "subtitle": "The logs and the leaf drops go straight to you"
   },
-  "telekinesis.credited_kill": {
-    "title": "Killed after your hit",
-    "subtitle": "Lava finishes it; the game credits your hit"
+  "telekinesis.mob.off": {
+    "title": "Killing a mob, Telekinesis off",
+    "subtitle": "Vanilla behaviour (the loot and the XP spawn where the husk died)"
   },
-  "telekinesis.uncredited_kill": {
-    "title": "Killed by a mob, not you",
-    "subtitle": "The game credits the golem, so the loot stays"
+  "telekinesis.mob.on": {
+    "title": "Killing a mob, Telekinesis on",
+    "subtitle": "The husk's loot and the XP go straight to you"
   },
-  "telekinesis.item_frame": {
-    "title": "Breaking an item frame",
-    "subtitle": "The diamond, then the frame, come to you"
+  "telekinesis.lava.off": {
+    "title": "Lava kills a husk nobody hit",
+    "subtitle": "Vanilla behaviour (nobody gets the credit, so the loot stays)"
   },
-  "telekinesis.armour_stand": {
-    "title": "Breaking an armour stand",
-    "subtitle": "The stand, helmet and sword come to you"
+  "telekinesis.lava.on": {
+    "title": "Lava kills a husk you hit",
+    "subtitle": "Your hit gets the credit, so the loot and the XP go straight to you"
   },
-  "telekinesis.painting": {
-    "title": "Breaking a painting",
-    "subtitle": "The painting comes to the player who punched it"
+  "telekinesis.golem.off": {
+    "title": "Iron golem kills a husk that hit you",
+    "subtitle": "Same as vanilla (the golem gets the credit, so the loot stays)"
   },
-  "telekinesis.cushion": {
-    "title": "Breaking a cushion",
-    "subtitle": "The cushion comes to the player who punched it"
+  "telekinesis.golem.on": {
+    "title": "Iron golem finishes a husk you hit",
+    "subtitle": "Your hit gets the credit, so the loot and the XP go straight to you"
   },
-  "telekinesis.chest_boat": {
-    "title": "Breaking a chest boat",
-    "subtitle": "The boat and its 3 emeralds come to you"
+  "telekinesis.snow_golem.off": {
+    "title": "Snow golem kills a blaze nobody hit",
+    "subtitle": "Vanilla behaviour (the snow golem gets the credit, so nothing drops)"
   },
-  "telekinesis.chest_cart": {
-    "title": "Breaking a chest minecart",
-    "subtitle": "The cart and its 3 emeralds come to you"
+  "telekinesis.snow_golem.on": {
+    "title": "Snow golem finishes a blaze you hit",
+    "subtitle": "Your hit gets the credit, so the rod and the XP go straight to you"
   },
-  "telekinesis.tnt": {
-    "title": "TNT the player lit",
-    "subtitle": "Blast drops and the chest's 64 emeralds are yours"
+  "telekinesis.wolf.off": {
+    "title": "Your wolf's kill, Telekinesis off",
+    "subtitle": "Vanilla behaviour (the husk's loot and the XP spawn where it died)"
   },
-  "telekinesis.respawn_anchor": {
-    "title": "Respawn anchor outside the Nether",
-    "subtitle": "The game names no cause; the user is credited"
+  "telekinesis.wolf.on": {
+    "title": "Your wolf's kill, Telekinesis on",
+    "subtitle": "The husk's loot and the XP go straight to you"
   },
-  "telekinesis.full_inventory": {
-    "title": "Full inventory",
-    "subtitle": "What does not fit is put at your feet"
+  "telekinesis.golem_both.off": {
+    "title": "You hit the husk, it hits you, the golem finishes it",
+    "subtitle": "Vanilla behaviour (the husk's loot and the XP spawn where it died)"
   },
-  "telekinesis.off": {
-    "title": "Telekinesis turned off",
-    "subtitle": "Off: the chest, its emeralds and the loot stay"
+  "telekinesis.golem_both.on": {
+    "title": "You hit the husk, it hits you, the golem finishes it",
+    "subtitle": "With Telekinesis, the husk's loot and the XP go straight to you"
   },
-  "telekinesis.nether_bed": {
-    "title": "Bed in the Nether",
-    "subtitle": "Vanilla names no cause; the user is credited"
+  "telekinesis.wolf_both.off": {
+    "title": "You hit the husk, it hits you, your wolf finishes it",
+    "subtitle": "Vanilla behaviour (the husk's loot and the XP spawn where it died)"
+  },
+  "telekinesis.wolf_both.on": {
+    "title": "You hit the husk, it hits you, your wolf finishes it",
+    "subtitle": "With Telekinesis, the husk's loot and the XP go straight to you"
+  },
+  "telekinesis.item_frame.off": {
+    "title": "Breaking an item frame, Telekinesis off",
+    "subtitle": "Vanilla behaviour (the diamond and the frame drop at the wall)"
+  },
+  "telekinesis.item_frame.on": {
+    "title": "Breaking an item frame, Telekinesis on",
+    "subtitle": "The diamond and the frame go straight to you"
+  },
+  "telekinesis.armour_stand.off": {
+    "title": "Breaking an armour stand, Telekinesis off",
+    "subtitle": "Vanilla behaviour (the stand and its gear drop on the floor)"
+  },
+  "telekinesis.armour_stand.on": {
+    "title": "Breaking an armour stand, Telekinesis on",
+    "subtitle": "The stand and its gear go straight to you"
+  },
+  "telekinesis.painting.off": {
+    "title": "Breaking a painting, Telekinesis off",
+    "subtitle": "Vanilla behaviour (the painting drops at the wall)"
+  },
+  "telekinesis.painting.on": {
+    "title": "Breaking a painting, Telekinesis on",
+    "subtitle": "The painting goes straight to you"
+  },
+  "telekinesis.cushion.off": {
+    "title": "Breaking a cushion, Telekinesis off",
+    "subtitle": "Vanilla behaviour (the cushion drops on the floor)"
+  },
+  "telekinesis.cushion.on": {
+    "title": "Breaking a cushion, Telekinesis on",
+    "subtitle": "The cushion goes straight to you"
+  },
+  "telekinesis.chest_boat.off": {
+    "title": "Breaking a chest boat, Telekinesis off",
+    "subtitle": "Vanilla behaviour (the boat and its 3 emeralds drop on the floor)"
+  },
+  "telekinesis.chest_boat.on": {
+    "title": "Breaking a chest boat, Telekinesis on",
+    "subtitle": "The boat and its 3 emeralds go straight to you"
+  },
+  "telekinesis.chest_cart.off": {
+    "title": "Breaking a chest minecart, Telekinesis off",
+    "subtitle": "Vanilla behaviour (the cart and its 3 emeralds drop on the floor)"
+  },
+  "telekinesis.chest_cart.on": {
+    "title": "Breaking a chest minecart, Telekinesis on",
+    "subtitle": "The cart and its 3 emeralds go straight to you"
+  },
+  "telekinesis.tnt.off": {
+    "title": "TNT the player lit, Telekinesis off",
+    "subtitle": "Vanilla behaviour (the blast drops and the emeralds scatter)"
+  },
+  "telekinesis.tnt.on": {
+    "title": "TNT the player lit, Telekinesis on",
+    "subtitle": "The blast drops and the emeralds go straight to you"
+  },
+  "telekinesis.respawn_anchor.off": {
+    "title": "Respawn anchor, Telekinesis off",
+    "subtitle": "Vanilla behaviour (the blast drops and the emeralds scatter)"
+  },
+  "telekinesis.respawn_anchor.on": {
+    "title": "Respawn anchor, Telekinesis on",
+    "subtitle": "The blast drops and the emeralds go straight to you"
+  },
+  "telekinesis.full_inventory.off": {
+    "title": "Full inventory, Telekinesis off",
+    "subtitle": "Vanilla behaviour (the diamond drops at the ore)"
+  },
+  "telekinesis.full_inventory.on": {
+    "title": "Full inventory, Telekinesis on",
+    "subtitle": "The diamond that does not fit lands at your feet"
+  },
+  "telekinesis.nether_bed.off": {
+    "title": "Bed in the Nether, Telekinesis off",
+    "subtitle": "Vanilla behaviour (the blast drops and the emeralds scatter)"
+  },
+  "telekinesis.nether_bed.on": {
+    "title": "Bed in the Nether, Telekinesis on",
+    "subtitle": "The blast drops and the emeralds go straight to you"
   }
 }
