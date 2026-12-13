@@ -335,6 +335,7 @@ public final class TelekinesisShowcase {
     private static final int SETTLE_TICKS = 15;
     private static final int CAPTION_LEAD_TICKS = 6;
     private static final int HOLD_AFTER_END_TICKS = 6;
+    private static final int MOB_WINDUP_HOLD_TICKS = 20;
 
     // Built on the server thread, not in a static field: an ItemStack reads its item's components
     // (ItemStack.java:248-250), which are bound when the server loads its registries
@@ -400,11 +401,7 @@ public final class TelekinesisShowcase {
         ClientGameTestStages.allowSettingForTake(
                 context,
                 "renderDistance",
-                "Load the complete paired showcase bays before each take");
-        ClientGameTestStages.allowSettingForTake(
-                context, "particles", "Keep the delivered film's reduced explosion particles");
-        ClientGameTestStages.allowSettingForTake(
-                context, "fov", "Keep the delivered film's paired comparison framing");
+                "The rehearsal launches at 5 chunks, but the paired bays need 12");
         ClientGameTestRecorder.placePerformanceOverlay(context, PerformanceOverlayPlacement.HIDDEN);
         final boolean previousTelekinesis =
                 server.computeOnServer(
@@ -420,7 +417,6 @@ public final class TelekinesisShowcase {
                     // The server only sends chunks out to the render distance the client last told
                     // it.
                     client.options.broadcastOptions();
-                    client.options.particles().set(ParticleStatus.DECREASED);
                     // A section that has just been built would fade in over a second; the film
                     // never shows that.
                     client.options.chunkSectionFadeInTime().set(0.0D);
@@ -1346,19 +1342,16 @@ public final class TelekinesisShowcase {
             final TestDedicatedServerContext server,
             final Mob mob) {
         server.runOnServer(minecraftServer -> mob.setTarget(player(minecraftServer)));
-        ClientGameTestStages.hold(
-                () ->
-                        ClientGameTestWaits.waitForServer(
-                                context,
-                                server,
-                                minecraftServer -> {
-                                    check(
-                                            !mob.isDeadOrDying(),
-                                            "The mob died before its hit landed on the player");
-                                    return player(minecraftServer).getLastHurtByMob() == mob;
-                                },
-                                ACTION_TIMEOUT_TICKS,
-                                "the mob's hit lands on the player"));
+        ClientGameTestStages.hold(context, MOB_WINDUP_HOLD_TICKS);
+        ClientGameTestWaits.waitForServer(
+                context,
+                server,
+                minecraftServer -> {
+                    check(!mob.isDeadOrDying(), "The mob died before its hit landed on the player");
+                    return player(minecraftServer).getLastHurtByMob() == mob;
+                },
+                ACTION_TIMEOUT_TICKS,
+                "the mob's hit lands on the player");
     }
 
     /**
@@ -1746,6 +1739,9 @@ public final class TelekinesisShowcase {
         final String id = takeId("tnt", on);
         caption(context, id);
         ClientGameTestStages.markStage(id);
+        ClientGameTestStages.allowSetting(
+                context, "particles", "Keep explosion particles from obscuring the dropped items");
+        context.runOnClient(client -> client.options.particles().set(ParticleStatus.DECREASED));
         ClientGameTestStages.hold(() -> ClientGameTestWaits.holdFor(context, TNT_USE_DELAY_MILLIS));
         ClientGameTestPlayerActions.useOnBlock(context, tnt);
         ClientGameTestWaits.waitForServer(
@@ -1803,6 +1799,9 @@ public final class TelekinesisShowcase {
         final String id = takeId("respawn_anchor", on);
         caption(context, id);
         ClientGameTestStages.markStage(id);
+        ClientGameTestStages.allowSetting(
+                context, "particles", "Keep explosion particles from obscuring the dropped items");
+        context.runOnClient(client -> client.options.particles().set(ParticleStatus.DECREASED));
         ClientGameTestStages.hold(() -> ClientGameTestWaits.holdFor(context, BEFORE_MILLIS));
         ClientGameTestPlayerActions.useOnBlock(context, anchor);
         ClientGameTestWaits.waitForServer(
@@ -1903,6 +1902,9 @@ public final class TelekinesisShowcase {
         final String id = takeId("nether_bed", on);
         caption(context, id);
         ClientGameTestStages.markStage(id);
+        ClientGameTestStages.allowSetting(
+                context, "particles", "Keep explosion particles from obscuring the dropped items");
+        context.runOnClient(client -> client.options.particles().set(ParticleStatus.DECREASED));
         ClientGameTestStages.hold(() -> ClientGameTestWaits.holdFor(context, BEFORE_MILLIS));
         ClientGameTestPlayerActions.useOnBlock(context, bedFoot);
         ClientGameTestWaits.waitForServer(
