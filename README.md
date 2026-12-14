@@ -11,7 +11,7 @@ Telekinesis is a server-side Fabric and NeoForge mod for Minecraft 26.3 that pla
 - **Experience**: credited straight to the player, repairing Mending items first like an experience orb
 - **One switch for every source**: the server-wide and personal settings cover every source below
 - **Mined blocks**: blocks the player breaks, including blocks other mods break through the normal block-break path or in the player's name
-- **Leaves of a tree the player cut**: leaves (up to six away) that the broken log held up and that decay within a minute go to whoever broke the last log holding them, and drop in the world when that player's Telekinesis is off or nobody cut the tree
+- **Leaves of a tree the player cut**: leaves (up to six blocks away) that the broken log held up and that decay within a minute go to whoever broke the last log holding them, and drop in the world when that player's Telekinesis is off or nobody cut the tree
 - **Mob kills**: drops and experience of mobs the game credits to the player (melee, arrows, tridents, Harming potions, fireworks, thorns, lit TNT, a tamed wolf), including a mob that dies to a fall, lava, the void or another mob within five seconds of the player's hit, and the ender dragon's experience (other pets' kills do not count)
 - **Item frames, paintings, cushions and armour stands**: what the player breaks goes to the player (frame and held item, painting, cushion, stand and its equipment), as does an item punched out of a frame and anything the player's blast breaks, while creeper blasts, fire and lost support leave drops in the world and a creative break drops nothing
 - **Explosions**: block drops and container contents from explosions the player caused (lit TNT and chained TNT, owned projectiles and fireballs, hit end crystals, used beds in the Nether and End, used respawn anchors outside the Nether), while creepers and TNT nobody lit (redstone, fire) name no player
@@ -28,15 +28,11 @@ Telekinesis is a server-side Fabric and NeoForge mod for Minecraft 26.3 that pla
 
 ## Commands
 
-- `/telekinesis`, `/telekinesis status` - shows the server-wide, personal and effective states
-- `/telekinesis enable` - enables your persistent preference
-- `/telekinesis disable` - disables your persistent preference
-- `/telekinesis toggle` - toggles your persistent preference
+- `/telekinesis [status]` - shows the server-wide, personal and effective states
+- `/telekinesis <enable|disable|toggle>` - changes your persistent preference
 - `/telekinesis help` - shows the command summary
-- `/telekinesis config`, `/telekinesis config status` - inspects the server-wide state (operators only)
-- `/telekinesis config enable` - enables the mod server-wide (operators only)
-- `/telekinesis config disable` - disables the mod server-wide (operators only)
-- `/telekinesis config toggle` - toggles the server-wide state (operators only)
+- `/telekinesis config [status]` - inspects the server-wide state (operators only)
+- `/telekinesis config <enable|disable|toggle>` - changes the server-wide state (operators only)
 - `/telekinesis config reload` - reloads `telekinesis.json` without restarting (operators only)
 
 Listed in [BrainageLib's](https://github.com/brainage04/BrainageLib#commands) `/servermods` help and first-join notice.
