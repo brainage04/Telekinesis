@@ -107,8 +107,10 @@ public final class TelekinesisBehaviorGameTests {
             check(
                     TelekinesisConfigManager.config().enabled(),
                     "Console toggle must enable the mod");
+            run(helper, console, "telekinesis config enabled enable");
             run(helper, console, "telekinesis config status");
             run(helper, console, "telekinesis config enabled status");
+            run(helper, console, "telekinesis config enabled");
             run(helper, source, "telekinesis config enabled disable");
             check(
                     !TelekinesisConfigManager.config().enabled(),
