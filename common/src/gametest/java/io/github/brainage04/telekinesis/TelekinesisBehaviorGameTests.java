@@ -104,6 +104,7 @@ public final class TelekinesisBehaviorGameTests {
             run(helper, source, "telekinesis config enabled enable");
             run(helper, source, "telekinesis config status");
             run(helper, source, "telekinesis config enabled status");
+            run(helper, source, "telekinesis config enabled");
             try {
                 helper.getLevel()
                         .getServer()

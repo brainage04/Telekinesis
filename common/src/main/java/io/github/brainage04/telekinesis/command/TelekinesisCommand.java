@@ -16,7 +16,7 @@ import net.minecraft.server.level.ServerPlayer;
 public final class TelekinesisCommand {
     public static final String COMMAND_NAME = "telekinesis";
     private static final String STATUS = "status";
-    private static final String ENABLED_KEY = "enabled";
+    private static final String ENABLED = "enabled";
     private static final ModFeedback FEEDBACK = ModFeedback.create(Telekinesis.MOD_NAME);
 
     private TelekinesisCommand() {}
@@ -25,9 +25,7 @@ public final class TelekinesisCommand {
         dispatcher.register(
                 literal(COMMAND_NAME)
                         .executes(context -> showStatus(context.getSource()))
-                        .then(
-                                literal("status")
-                                        .executes(context -> showStatus(context.getSource())))
+                        .then(literal(STATUS).executes(context -> showStatus(context.getSource())))
                         .then(literal("help").executes(context -> showHelp(context.getSource())))
                         .then(
                                 literal("enable")
@@ -63,7 +61,7 @@ public final class TelekinesisCommand {
     }
 
     private static LiteralArgumentBuilder<CommandSourceStack> enabledNode() {
-        return literal(ENABLED_KEY)
+        return literal(ENABLED)
                 .executes(context -> showGlobalStatus(context.getSource()))
                 .then(literal(STATUS).executes(context -> showGlobalStatus(context.getSource())))
                 .then(literal("enable").executes(context -> setGlobal(context.getSource(), true)))
