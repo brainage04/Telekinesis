@@ -4,7 +4,7 @@ Telekinesis is a server-side Fabric and NeoForge mod for Minecraft 26.3 that pla
 
 ## Features
 
-- **Per-player switch**: on by default for each player, stored by UUID in `telekinesis-players.json` in the world folder
+- **Per-player switch**: on by default for each player, stored by UUID in `config/telekinesis-players.json`
 - **Real loot results**: Fortune, Silk Touch, Looting, random loot, block-entity and container contents, equipment drops with their drop chances and modded loot tables all kept
 - **Whole drops**: every item stack one source produces, including non-guaranteed and multiple unique drops
 - **Overflow**: what the inventory cannot take drops at the player's feet as an item entity
@@ -33,13 +33,13 @@ Telekinesis is a server-side Fabric and NeoForge mod for Minecraft 26.3 that pla
 - `/telekinesis help` - shows the command summary
 - `/telekinesis config [status]` - inspects the server-wide state (operators only)
 - `/telekinesis config <enable|disable|toggle>` - changes the server-wide state (operators only)
-- `/telekinesis config reload` - reloads `telekinesis.json` without restarting (operators only)
+- `/telekinesis config reload` - reloads `config/telekinesis.json` without restarting (operators only)
 
 Listed in [BrainageLib's](https://github.com/brainage04/BrainageLib#commands) `/servermods` help and first-join notice.
 
 ## Config
 
-`config/telekinesis.json` holds the server-wide setting, enabled by default. Both it and the player's own setting must be enabled for Telekinesis to take effect.
+`config/telekinesis.json` holds the server-wide setting `enabled`, on by default. `config/telekinesis-players.json` holds each player's own setting, on by default. Both must be enabled for Telekinesis to take effect.
 
 ## Compatibility
 

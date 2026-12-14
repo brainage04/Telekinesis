@@ -8,6 +8,7 @@ import io.github.brainage04.telekinesis.config.TelekinesisConfigManager;
 import io.github.brainage04.telekinesis.platform.ITelekinesisPlatform;
 import io.github.brainage04.telekinesis.player.TelekinesisPlayerSettings;
 import java.io.IOException;
+import java.io.UncheckedIOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.function.Consumer;
@@ -26,7 +27,6 @@ import net.minecraft.world.item.enchantment.Enchantments;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.ChestBlockEntity;
-import net.minecraft.world.level.storage.LevelResource;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
@@ -269,6 +269,7 @@ public final class TelekinesisBehaviorGameTests {
         final LifecycleCallbacks callbacks = new LifecycleCallbacks();
         TelekinesisPlayerSettings.initialize(callbacks);
         final MinecraftServer server = helper.getLevel().getServer();
+        callbacks.started.accept(server);
         try {
             check(TelekinesisPlayerSettings.setEnabled(player, false), "Preference must be saved");
             callbacks.stopping.accept(server);
@@ -290,8 +291,8 @@ public final class TelekinesisBehaviorGameTests {
         final LifecycleCallbacks callbacks = new LifecycleCallbacks();
         TelekinesisPlayerSettings.initialize(callbacks);
         final MinecraftServer server = helper.getLevel().getServer();
-        final Path file =
-                server.getWorldPath(LevelResource.ROOT).resolve("telekinesis-players.json");
+        final Path file = callbacks.directory.resolve("telekinesis-players.json");
+        callbacks.started.accept(server);
         final ServerPlayer player = player(helper);
         try {
             final byte[] original = Files.readAllBytes(file);
@@ -325,8 +326,8 @@ public final class TelekinesisBehaviorGameTests {
         final LifecycleCallbacks callbacks = new LifecycleCallbacks();
         TelekinesisPlayerSettings.initialize(callbacks);
         final MinecraftServer server = helper.getLevel().getServer();
-        final Path file =
-                server.getWorldPath(LevelResource.ROOT).resolve("telekinesis-players.json");
+        final Path file = callbacks.directory.resolve("telekinesis-players.json");
+        callbacks.started.accept(server);
         final ServerPlayer player = player(helper);
         try {
             final byte[] original = Files.readAllBytes(file);
@@ -397,10 +398,19 @@ public final class TelekinesisBehaviorGameTests {
     private static final class LifecycleCallbacks implements ITelekinesisPlatform {
         private Consumer<MinecraftServer> started;
         private Consumer<MinecraftServer> stopping;
+        private final Path directory = createDirectory();
+
+        private static Path createDirectory() {
+            try {
+                return Files.createTempDirectory("telekinesis-gametest");
+            } catch (IOException exception) {
+                throw new UncheckedIOException(exception);
+            }
+        }
 
         @Override
         public Path configDirectory() {
-            throw new UnsupportedOperationException();
+            return this.directory;
         }
 
         @Override
