@@ -39,7 +39,7 @@ Listed in [BrainageLib's](https://github.com/brainage04/BrainageLib#commands) `/
 
 ## Config
 
-`config/telekinesis.json` holds the server-wide setting `enabled`, on by default. `config/telekinesis-players.json` holds each player's own setting, on by default. `/telekinesis config reload` applies hand edits to both files; a file that fails to load keeps the current values. Both must be enabled for Telekinesis to take effect.
+`config/telekinesis.json` holds the server-wide setting `enabled`, on by default. `config/telekinesis-players.json` holds each player's own setting, on by default. `/telekinesis config reload` applies hand edits to both files. A file that fails to load keeps the current values. Both must be enabled for Telekinesis to take effect.
 
 ## Compatibility
 
