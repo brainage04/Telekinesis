@@ -69,7 +69,7 @@ public final class TelekinesisBehaviorGameTests {
                         .getServer()
                         .getCommands()
                         .getDispatcher()
-                        .execute("telekinesis config disable", source);
+                        .execute("telekinesis config enabled disable", source);
                 throw new AssertionError("A non-operator must not change the server setting");
             } catch (CommandSyntaxException expected) {
                 check(
@@ -89,7 +89,7 @@ public final class TelekinesisBehaviorGameTests {
         final CommandSourceStack source =
                 helper.getLevel().getServer().createCommandSourceStack().withSuppressedOutput();
         try {
-            run(helper, source, "telekinesis config disable");
+            run(helper, source, "telekinesis config enabled disable");
             check(
                     !TelekinesisConfigManager.config().enabled(),
                     "Operator disable must change the global setting");
@@ -97,12 +97,13 @@ public final class TelekinesisBehaviorGameTests {
             check(
                     !TelekinesisConfigManager.config().enabled(),
                     "Reload must preserve the saved disabled setting");
-            run(helper, source, "telekinesis config toggle");
+            run(helper, source, "telekinesis config enabled toggle");
             check(
                     TelekinesisConfigManager.config().enabled(),
                     "Operator toggle must enable the mod");
-            run(helper, source, "telekinesis config enable");
+            run(helper, source, "telekinesis config enabled enable");
             run(helper, source, "telekinesis config status");
+            run(helper, source, "telekinesis config enabled status");
             try {
                 helper.getLevel()
                         .getServer()

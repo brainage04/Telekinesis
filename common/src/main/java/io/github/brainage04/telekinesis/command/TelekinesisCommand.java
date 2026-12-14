@@ -3,6 +3,7 @@ package io.github.brainage04.telekinesis.command;
 import static net.minecraft.commands.Commands.literal;
 
 import com.mojang.brigadier.CommandDispatcher;
+import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import io.github.brainage04.brainagelib.feedback.ModFeedback;
 import io.github.brainage04.telekinesis.Telekinesis;
@@ -14,6 +15,8 @@ import net.minecraft.server.level.ServerPlayer;
 
 public final class TelekinesisCommand {
     public static final String COMMAND_NAME = "telekinesis";
+    private static final String STATUS = "status";
+    private static final String ENABLED_KEY = "enabled";
     private static final ModFeedback FEEDBACK = ModFeedback.create(Telekinesis.MOD_NAME);
 
     private TelekinesisCommand() {}
@@ -43,35 +46,13 @@ public final class TelekinesisCommand {
                                                 Commands.hasPermission(Commands.LEVEL_GAMEMASTERS))
                                         .executes(context -> showGlobalStatus(context.getSource()))
                                         .then(
-                                                literal("status")
+                                                literal(STATUS)
                                                         .executes(
                                                                 context ->
                                                                         showGlobalStatus(
                                                                                 context
                                                                                         .getSource())))
-                                        .then(
-                                                literal("enable")
-                                                        .executes(
-                                                                context ->
-                                                                        setGlobal(
-                                                                                context.getSource(),
-                                                                                true)))
-                                        .then(
-                                                literal("disable")
-                                                        .executes(
-                                                                context ->
-                                                                        setGlobal(
-                                                                                context.getSource(),
-                                                                                false)))
-                                        .then(
-                                                literal("toggle")
-                                                        .executes(
-                                                                context ->
-                                                                        setGlobal(
-                                                                                context.getSource(),
-                                                                                !TelekinesisConfigManager
-                                                                                        .config()
-                                                                                        .enabled())))
+                                        .then(enabledNode())
                                         .then(
                                                 literal("reload")
                                                         .executes(
@@ -79,6 +60,22 @@ public final class TelekinesisCommand {
                                                                         reload(
                                                                                 context
                                                                                         .getSource())))));
+    }
+
+    private static LiteralArgumentBuilder<CommandSourceStack> enabledNode() {
+        return literal(ENABLED_KEY)
+                .executes(context -> showGlobalStatus(context.getSource()))
+                .then(literal(STATUS).executes(context -> showGlobalStatus(context.getSource())))
+                .then(literal("enable").executes(context -> setGlobal(context.getSource(), true)))
+                .then(literal("disable").executes(context -> setGlobal(context.getSource(), false)))
+                .then(
+                        literal("toggle")
+                                .executes(
+                                        context ->
+                                                setGlobal(
+                                                        context.getSource(),
+                                                        !TelekinesisConfigManager.config()
+                                                                .enabled())));
     }
 
     private static int showStatus(final CommandSourceStack source) {
