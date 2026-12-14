@@ -10,8 +10,8 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 
 /**
- * Each player's Telekinesis preference, stored in {@code config/telekinesis-players.json}. A
- * file that fails to load is kept unchanged; preference changes then apply for the session only.
+ * Each player's Telekinesis preference, stored in {@code config/telekinesis-players.json}. A file
+ * that fails to load is kept unchanged; preference changes then apply for the session only.
  */
 public final class TelekinesisPlayerSettings {
     private static final String FILE_NAME = "telekinesis-players.json";
