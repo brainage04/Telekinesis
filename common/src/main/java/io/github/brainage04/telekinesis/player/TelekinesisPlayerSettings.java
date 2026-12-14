@@ -6,6 +6,7 @@ import io.github.brainage04.telekinesis.Telekinesis;
 import io.github.brainage04.telekinesis.config.TelekinesisConfigManager;
 import io.github.brainage04.telekinesis.platform.ITelekinesisPlatform;
 import java.nio.file.Path;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 
 /**
@@ -16,6 +17,7 @@ public final class TelekinesisPlayerSettings {
     private static final String FILE_NAME = "telekinesis-players.json";
     private static final WorldPlayerStore<PlayerPreference> STORE = newStore();
     private static Path file;
+    private static boolean reloadFailed;
 
     private TelekinesisPlayerSettings() {}
 
@@ -29,21 +31,35 @@ public final class TelekinesisPlayerSettings {
 
     public static void initialize(final ITelekinesisPlatform platform) {
         file = platform.configDirectory().resolve(FILE_NAME);
-        platform.registerServerStarted(server -> STORE.load(file));
-        platform.registerServerStopping(server -> STORE.close());
+        platform.registerServerStarted(TelekinesisPlayerSettings::start);
+        platform.registerServerStopping(TelekinesisPlayerSettings::stop);
+    }
+
+    private static synchronized void start(final MinecraftServer server) {
+        reloadFailed = false;
+        STORE.load(file);
+    }
+
+    private static synchronized void stop(final MinecraftServer server) {
+        if (!reloadFailed) {
+            STORE.close();
+        }
     }
 
     /**
      * Re-reads the players file. A file that fails to load is rejected before the store is touched,
-     * because loading clears the in-memory preferences first.
+     * because loading clears the in-memory preferences first. After a failed reload, changes stay
+     * in memory and nothing is saved until a reload succeeds, so the unreadable file is kept.
      */
     public static synchronized boolean reload() {
         final JsonFile.LoadResult<?> probe = newStore().load(file);
         if (probe instanceof JsonFile.LoadResult.Invalid<?>
                 || probe instanceof JsonFile.LoadResult.IoError<?>) {
+            reloadFailed = true;
             return false;
         }
         STORE.load(file);
+        reloadFailed = false;
         return true;
     }
 
@@ -58,7 +74,7 @@ public final class TelekinesisPlayerSettings {
     public static synchronized boolean setEnabled(
             final ServerPlayer player, final boolean enabled) {
         STORE.put(player.getUUID(), new PlayerPreference(player.getGameProfile().name(), enabled));
-        return STORE.save().saved();
+        return !reloadFailed && STORE.save().saved();
     }
 
     private record PlayerPreference(String lastKnownName, boolean enabled) {}

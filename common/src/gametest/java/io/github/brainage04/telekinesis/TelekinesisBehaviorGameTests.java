@@ -267,7 +267,6 @@ public final class TelekinesisBehaviorGameTests {
 
     public static void preferencesSurviveServerLifecycle(final GameTestHelper helper) {
         final ServerPlayer player = player(helper);
-        final boolean previous = TelekinesisPlayerSettings.isEnabled(player);
         final LifecycleCallbacks callbacks = new LifecycleCallbacks();
         TelekinesisPlayerSettings.initialize(callbacks);
         final MinecraftServer server = helper.getLevel().getServer();
@@ -291,10 +290,21 @@ public final class TelekinesisBehaviorGameTests {
             check(
                     TelekinesisPlayerSettings.isEnabled(player),
                     "Reload must apply the hand-edited preference");
+            Files.writeString(file, "{broken");
+            check(!TelekinesisPlayerSettings.reload(), "A broken hand edit must fail to reload");
+            check(
+                    !TelekinesisPlayerSettings.setEnabled(player, false),
+                    "A change after a failed reload must report not saved");
+            check(
+                    !TelekinesisPlayerSettings.isEnabled(player),
+                    "The change must still apply this session");
+            callbacks.stopping.accept(server);
+            check(
+                    Files.readString(file).equals("{broken"),
+                    "Neither the change nor shutdown may overwrite the unreadable file");
         } catch (IOException exception) {
             throw new AssertionError("Could not edit the preference file", exception);
         } finally {
-            TelekinesisPlayerSettings.setEnabled(player, previous);
             callbacks.close(server);
         }
         helper.succeed();

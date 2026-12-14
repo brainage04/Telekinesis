@@ -148,12 +148,13 @@ public final class TelekinesisCommand {
         if (!configLoaded || !playersLoaded) {
             return FEEDBACK.failure(
                     source,
-                    "Could not reload %s; the current values were preserved.",
+                    "Could not reload %s; the current values were preserved.%s",
+                    !configLoaded && !playersLoaded
+                            ? "telekinesis.json and telekinesis-players.json"
+                            : configLoaded ? "telekinesis-players.json" : "telekinesis.json",
                     configLoaded
-                            ? "telekinesis-players.json"
-                            : playersLoaded
-                                    ? "telekinesis.json"
-                                    : "telekinesis.json and telekinesis-players.json");
+                            ? " telekinesis.json was reloaded."
+                            : playersLoaded ? " telekinesis-players.json was reloaded." : "");
         }
         return FEEDBACK.success(
                 source,
