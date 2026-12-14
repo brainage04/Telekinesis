@@ -33,13 +33,13 @@ Telekinesis is a server-side Fabric and NeoForge mod for Minecraft 26.3 that pla
 - `/telekinesis help` - shows the command summary
 - `/telekinesis config [status]` - inspects the server-wide state (operators only)
 - `/telekinesis config <enable|disable|toggle>` - changes the server-wide state (operators only)
-- `/telekinesis config reload` - reloads `config/telekinesis.json` without restarting (operators only)
+- `/telekinesis config reload` - re-reads both config files without restarting (operators only)
 
 Listed in [BrainageLib's](https://github.com/brainage04/BrainageLib#commands) `/servermods` help and first-join notice.
 
 ## Config
 
-`config/telekinesis.json` holds the server-wide setting `enabled`, on by default. `config/telekinesis-players.json` holds each player's own setting, on by default. Both must be enabled for Telekinesis to take effect.
+`config/telekinesis.json` holds the server-wide setting `enabled`, on by default. `config/telekinesis-players.json` holds each player's own setting, on by default. `/telekinesis config reload` applies hand edits to both files; a file that fails to load keeps the current values. Both must be enabled for Telekinesis to take effect.
 
 ## Compatibility
 

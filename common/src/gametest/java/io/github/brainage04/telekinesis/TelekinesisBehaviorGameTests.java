@@ -11,6 +11,8 @@ import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.Comparator;
+import java.util.stream.Stream;
 import java.util.function.Consumer;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.core.BlockPos;
@@ -275,14 +277,25 @@ public final class TelekinesisBehaviorGameTests {
             callbacks.stopping.accept(server);
             check(
                     TelekinesisPlayerSettings.isEnabled(player),
-                    "Stopping must clear the old world's preferences");
+                    "Stopping must clear the loaded preferences");
             callbacks.started.accept(server);
             check(
                     !TelekinesisPlayerSettings.isEnabled(player),
                     "Restart must reload the disabled preference from disk");
+            final Path file = callbacks.directory.resolve("telekinesis-players.json");
+            final String saved = Files.readString(file);
+            final String edited = saved.replace("\"enabled\": false", "\"enabled\": true");
+            check(!edited.equals(saved), "The saved file must hold the disabled preference");
+            Files.writeString(file, edited);
+            check(TelekinesisPlayerSettings.reload(), "A valid hand edit must reload");
+            check(
+                    TelekinesisPlayerSettings.isEnabled(player),
+                    "Reload must apply the hand-edited preference");
+        } catch (IOException exception) {
+            throw new AssertionError("Could not edit the preference file", exception);
         } finally {
-            callbacks.started.accept(server);
             TelekinesisPlayerSettings.setEnabled(player, previous);
+            callbacks.close(server);
         }
         helper.succeed();
     }
@@ -307,6 +320,12 @@ public final class TelekinesisBehaviorGameTests {
                     check(
                             !TelekinesisPlayerSettings.isEnabled(player),
                             "The unsaved preference must still apply this session");
+                    check(
+                            !TelekinesisPlayerSettings.reload(),
+                            "Reloading an unreadable file must fail");
+                    check(
+                            !TelekinesisPlayerSettings.isEnabled(player),
+                            "A failed reload must keep the in-memory preference");
                     callbacks.stopping.accept(server);
                     check(
                             Files.readString(file).equals(document),
@@ -318,6 +337,8 @@ public final class TelekinesisBehaviorGameTests {
             }
         } catch (IOException exception) {
             throw new AssertionError("Could not exercise preference file recovery", exception);
+        } finally {
+            callbacks.close(server);
         }
         helper.succeed();
     }
@@ -351,6 +372,8 @@ public final class TelekinesisBehaviorGameTests {
             }
         } catch (IOException exception) {
             throw new AssertionError("Could not exercise the preference file", exception);
+        } finally {
+            callbacks.close(server);
         }
         helper.succeed();
     }
@@ -403,6 +426,17 @@ public final class TelekinesisBehaviorGameTests {
         private static Path createDirectory() {
             try {
                 return Files.createTempDirectory("telekinesis-gametest");
+            } catch (IOException exception) {
+                throw new UncheckedIOException(exception);
+            }
+        }
+
+        private void close(final MinecraftServer server) {
+            this.stopping.accept(server);
+            try (Stream<Path> paths = Files.walk(this.directory)) {
+                for (Path path : paths.sorted(Comparator.reverseOrder()).toList()) {
+                    Files.delete(path);
+                }
             } catch (IOException exception) {
                 throw new UncheckedIOException(exception);
             }

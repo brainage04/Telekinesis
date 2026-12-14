@@ -143,14 +143,21 @@ public final class TelekinesisCommand {
     }
 
     private static int reload(final CommandSourceStack source) {
-        if (!TelekinesisConfigManager.reload()) {
+        final boolean configLoaded = TelekinesisConfigManager.reload();
+        final boolean playersLoaded = TelekinesisPlayerSettings.reload();
+        if (!configLoaded || !playersLoaded) {
             return FEEDBACK.failure(
                     source,
-                    "Could not reload telekinesis.json; the current setting was preserved.");
+                    "Could not reload %s; the current values were preserved.",
+                    configLoaded
+                            ? "telekinesis-players.json"
+                            : playersLoaded
+                                    ? "telekinesis.json"
+                                    : "telekinesis.json and telekinesis-players.json");
         }
         return FEEDBACK.success(
                 source,
-                "Reloaded telekinesis.json. Server-wide Telekinesis is %s.",
+                "Reloaded telekinesis.json and telekinesis-players.json. Server-wide Telekinesis is %s.",
                 false,
                 state(TelekinesisConfigManager.config().enabled()));
     }

@@ -1,5 +1,6 @@
 package io.github.brainage04.telekinesis.player;
 
+import io.github.brainage04.brainagelib.storage.JsonFile;
 import io.github.brainage04.brainagelib.storage.WorldPlayerStore;
 import io.github.brainage04.telekinesis.Telekinesis;
 import io.github.brainage04.telekinesis.config.TelekinesisConfigManager;
@@ -13,21 +14,37 @@ import net.minecraft.server.level.ServerPlayer;
  */
 public final class TelekinesisPlayerSettings {
     private static final String FILE_NAME = "telekinesis-players.json";
-    private static final WorldPlayerStore<PlayerPreference> STORE =
-            WorldPlayerStore.builder(
-                            FILE_NAME,
-                            PlayerPreference.class,
-                            () -> new PlayerPreference(null, true))
-                    .description("Telekinesis player settings")
-                    .logger(Telekinesis.LOGGER)
-                    .build();
+    private static final WorldPlayerStore<PlayerPreference> STORE = newStore();
+    private static Path file;
 
     private TelekinesisPlayerSettings() {}
 
+    private static WorldPlayerStore<PlayerPreference> newStore() {
+        return WorldPlayerStore.builder(
+                        FILE_NAME, PlayerPreference.class, () -> new PlayerPreference(null, true))
+                .description("Telekinesis player settings")
+                .logger(Telekinesis.LOGGER)
+                .build();
+    }
+
     public static void initialize(final ITelekinesisPlatform platform) {
-        final Path file = platform.configDirectory().resolve(FILE_NAME);
+        file = platform.configDirectory().resolve(FILE_NAME);
         platform.registerServerStarted(server -> STORE.load(file));
         platform.registerServerStopping(server -> STORE.close());
+    }
+
+    /**
+     * Re-reads the players file. A file that fails to load is rejected before the store is touched,
+     * because loading clears the in-memory preferences first.
+     */
+    public static synchronized boolean reload() {
+        final JsonFile.LoadResult<?> probe = newStore().load(file);
+        if (probe instanceof JsonFile.LoadResult.Invalid<?>
+                || probe instanceof JsonFile.LoadResult.IoError<?>) {
+            return false;
+        }
+        STORE.load(file);
+        return true;
     }
 
     public static boolean isEnabled(final ServerPlayer player) {
