@@ -95,6 +95,20 @@ public final class TelekinesisBehaviorGameTests {
         final CommandSourceStack console =
                 helper.getLevel().getServer().createCommandSourceStack().withSuppressedOutput();
         try {
+            run(helper, console, "telekinesis config enabled disable");
+            check(
+                    !TelekinesisConfigManager.config().enabled(),
+                    "Console disable must change the global setting");
+            run(helper, console, "telekinesis config reload");
+            check(
+                    !TelekinesisConfigManager.config().enabled(),
+                    "Console reload must preserve the saved disabled setting");
+            run(helper, console, "telekinesis config enabled toggle");
+            check(
+                    TelekinesisConfigManager.config().enabled(),
+                    "Console toggle must enable the mod");
+            run(helper, console, "telekinesis config status");
+            run(helper, console, "telekinesis config enabled status");
             run(helper, source, "telekinesis config enabled disable");
             check(
                     !TelekinesisConfigManager.config().enabled(),
