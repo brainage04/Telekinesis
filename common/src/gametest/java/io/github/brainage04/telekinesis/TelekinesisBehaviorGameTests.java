@@ -20,6 +20,7 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.server.permissions.PermissionSet;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.ExperienceOrb;
 import net.minecraft.world.entity.item.ItemEntity;
@@ -86,7 +87,12 @@ public final class TelekinesisBehaviorGameTests {
 
     public static void operatorCommandsSaveAndReload(final GameTestHelper helper) {
         final boolean previous = TelekinesisConfigManager.config().enabled();
+        final GameTestPlayer fixture = GameTestPlayer.join(helper, "TkOperator");
         final CommandSourceStack source =
+                fixture.player()
+                        .createCommandSourceStack()
+                        .withPermission(PermissionSet.ALL_PERMISSIONS);
+        final CommandSourceStack console =
                 helper.getLevel().getServer().createCommandSourceStack().withSuppressedOutput();
         try {
             run(helper, source, "telekinesis config enabled disable");
@@ -102,15 +108,29 @@ public final class TelekinesisBehaviorGameTests {
                     TelekinesisConfigManager.config().enabled(),
                     "Operator toggle must enable the mod");
             run(helper, source, "telekinesis config enabled enable");
+            fixture.clearMessages();
             run(helper, source, "telekinesis config status");
+            expectServerWideMessage(fixture, "enabled");
+            fixture.clearMessages();
             run(helper, source, "telekinesis config enabled status");
+            expectServerWideMessage(fixture, "enabled");
+            fixture.clearMessages();
             run(helper, source, "telekinesis config enabled");
+            expectServerWideMessage(fixture, "enabled");
+            TelekinesisConfigManager.setEnabled(false);
+            fixture.clearMessages();
+            run(helper, source, "telekinesis config enabled status");
+            expectServerWideMessage(fixture, "disabled");
+            check(
+                    !TelekinesisConfigManager.config().enabled(),
+                    "Querying the setting must not change it");
+            TelekinesisConfigManager.setEnabled(true);
             try {
                 helper.getLevel()
                         .getServer()
                         .getCommands()
                         .getDispatcher()
-                        .execute("telekinesis disable", source);
+                        .execute("telekinesis disable", console);
                 throw new AssertionError("The console must not have a personal preference");
             } catch (CommandSyntaxException expected) {
                 check(
@@ -119,8 +139,17 @@ public final class TelekinesisBehaviorGameTests {
             }
         } finally {
             TelekinesisConfigManager.setEnabled(previous);
+            fixture.close();
         }
         helper.succeed();
+    }
+
+    private static void expectServerWideMessage(final GameTestPlayer fixture, final String state) {
+        final String expected =
+                "[" + Telekinesis.MOD_NAME + "] Server-wide Telekinesis is " + state + ".";
+        check(
+                fixture.received(expected),
+                "Expected \"" + expected + "\" but got " + fixture.messageTexts());
     }
 
     public static void partialInventoryConservesOverflow(final GameTestHelper helper) {
