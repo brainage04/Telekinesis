@@ -419,13 +419,26 @@ public final class TelekinesisBehaviorGameTests {
     }
 
     private static final class LifecycleCallbacks implements ITelekinesisPlatform {
+        private static final Path DIRECTORY = createDirectory();
         private Consumer<MinecraftServer> started;
         private Consumer<MinecraftServer> stopping;
-        private final Path directory = createDirectory();
+        private final Path directory = DIRECTORY;
 
         private static Path createDirectory() {
             try {
-                return Files.createTempDirectory("telekinesis-gametest");
+                final Path created = Files.createTempDirectory("telekinesis-gametest");
+                Runtime.getRuntime().addShutdownHook(new Thread(() -> deleteTree(created)));
+                return created;
+            } catch (IOException exception) {
+                throw new UncheckedIOException(exception);
+            }
+        }
+
+        private static void deleteTree(final Path root) {
+            try (Stream<Path> paths = Files.walk(root)) {
+                for (Path path : paths.sorted(Comparator.reverseOrder()).toList()) {
+                    Files.delete(path);
+                }
             } catch (IOException exception) {
                 throw new UncheckedIOException(exception);
             }
@@ -433,13 +446,12 @@ public final class TelekinesisBehaviorGameTests {
 
         private void close(final MinecraftServer server) {
             this.stopping.accept(server);
-            try (Stream<Path> paths = Files.walk(this.directory)) {
-                for (Path path : paths.sorted(Comparator.reverseOrder()).toList()) {
-                    Files.delete(path);
-                }
+            try {
+                Files.deleteIfExists(this.directory.resolve("telekinesis-players.json"));
             } catch (IOException exception) {
                 throw new UncheckedIOException(exception);
             }
+            this.started.accept(server);
         }
 
         @Override
