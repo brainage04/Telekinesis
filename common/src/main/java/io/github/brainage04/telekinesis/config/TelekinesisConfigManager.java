@@ -30,9 +30,9 @@ public final class TelekinesisConfigManager {
                         .build();
         if (file.load()
                 instanceof
-                JsonFile.LoadResult.Loaded<TelekinesisConfig>(TelekinesisConfig loaded)) {
+                JsonFile.ILoadResult.Loaded<TelekinesisConfig>(TelekinesisConfig loaded)) {
             config = loaded;
-        } else if (file.lastLoad() instanceof JsonFile.LoadResult.Missing<TelekinesisConfig>) {
+        } else if (file.lastLoad() instanceof JsonFile.ILoadResult.Missing<TelekinesisConfig>) {
             save();
         }
     }
@@ -49,7 +49,7 @@ public final class TelekinesisConfigManager {
     public static synchronized boolean reload() {
         if (file.load()
                 instanceof
-                JsonFile.LoadResult.Loaded<TelekinesisConfig>(TelekinesisConfig loaded)) {
+                JsonFile.ILoadResult.Loaded<TelekinesisConfig>(TelekinesisConfig loaded)) {
             config = loaded;
             return true;
         }

@@ -2,10 +2,11 @@
 
 This page covers only what differs from [Building and GameTests](https://github.com/brainage04/MinecraftModConventions/blob/main/docs/GRADLE_RUN_TASKS.md).
 
-The GameTests use BrainageLib's test fixtures (`brainagelib-gametest`), which are not on Maven Central. `ci_prepare_siblings` in `gradle.properties` makes CI clone BrainageLib at commit `d783aa0a761aa6523fbf3ed291d7b5ca288fbffc` (the `v2.0.0` tag) beside the checkout, as `../BrainageLib`, and publish it to its local repo. A local build needs the same:
+The GameTests use BrainageLib's test fixtures (`brainagelib-gametest`), which are not on Maven Central. `ci_prepare_siblings` in `gradle.properties` makes CI clone BrainageLib at commit `d381ad0b02163bbd23c21e845a6eaa2d8557de51` beside the checkout, as `../BrainageLib`, and publish it to its local repo. A local build needs the same:
 
 ```shell
-git clone --branch v2.0.0 https://github.com/brainage04/BrainageLib.git ../BrainageLib
+git clone https://github.com/brainage04/BrainageLib.git ../BrainageLib
+git -C ../BrainageLib checkout d381ad0b02163bbd23c21e845a6eaa2d8557de51
 ../BrainageLib/gradlew -p ../BrainageLib publishAllPublicationsToLocalRepository
 ```
 

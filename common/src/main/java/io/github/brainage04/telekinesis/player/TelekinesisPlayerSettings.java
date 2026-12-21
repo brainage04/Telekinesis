@@ -52,9 +52,9 @@ public final class TelekinesisPlayerSettings {
      * in memory and nothing is saved until a reload succeeds, so the unreadable file is kept.
      */
     public static synchronized boolean reload() {
-        final JsonFile.LoadResult<?> probe = newStore().load(file);
-        if (probe instanceof JsonFile.LoadResult.Invalid<?>
-                || probe instanceof JsonFile.LoadResult.IoError<?>) {
+        final JsonFile.ILoadResult<?> probe = newStore().load(file);
+        if (probe instanceof JsonFile.ILoadResult.Invalid<?>
+                || probe instanceof JsonFile.ILoadResult.IoError<?>) {
             reloadFailed = true;
             return false;
         }

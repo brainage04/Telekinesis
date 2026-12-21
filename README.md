@@ -24,7 +24,7 @@ Telekinesis is a server-side Fabric and NeoForge mod for Minecraft 26.3 that pla
 - Minecraft 26.3
 - Java 25+
 - Fabric Loader 0.19.5+ w/ [Fabric API](https://modrinth.com/mod/fabric-api) or NeoForge 26.3.0.99+
-- [BrainageLib](https://github.com/brainage04/BrainageLib) 2.0.0+ and below 3.0.0 ([download the latest release](https://github.com/brainage04/BrainageLib/releases/latest))
+- [BrainageLib](https://github.com/brainage04/BrainageLib) 3.0.0+ and below 4.0.0 ([download the latest release](https://github.com/brainage04/BrainageLib/releases/latest))
 
 ## Commands
 
@@ -35,7 +35,7 @@ Telekinesis is a server-side Fabric and NeoForge mod for Minecraft 26.3 that pla
 - `/telekinesis config enabled [status|enable|disable|toggle]` - shows or changes the server-wide state and saves the change (operators only)
 - `/telekinesis config reload` - re-reads both config files without restarting (operators only)
 
-Listed in [BrainageLib's](https://github.com/brainage04/BrainageLib#commands) `/servermods` help and first-join notice.
+Listed in [BrainageLib's](https://github.com/brainage04/BrainageLib#commands) `/brainagelib` help and first-join notice.
 
 ## Config
 
