@@ -727,7 +727,8 @@ public final class TelekinesisShowcase {
         ClientGameTestWaits.waitForServer(
                 this.context,
                 this.server,
-                minecraftServer -> !minecraftServer.overworld().getBlockState(chest).is(Blocks.CHEST),
+                minecraftServer ->
+                        !minecraftServer.overworld().getBlockState(chest).is(Blocks.CHEST),
                 ACTION_TIMEOUT_TICKS,
                 "the blast destroys the chest");
     }
