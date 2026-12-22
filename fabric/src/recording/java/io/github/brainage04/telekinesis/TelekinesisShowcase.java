@@ -351,9 +351,7 @@ public final class TelekinesisShowcase {
         if (drops.isEmpty()) {
             // Random drops: vanilla may let the player pick all of them up as well.
             return !toPlayer
-                    || player.level()
-                            .getEntitiesOfClass(ItemEntity.class, this.site())
-                            .isEmpty();
+                    || player.level().getEntitiesOfClass(ItemEntity.class, this.site()).isEmpty();
         }
         return drops.stream()
                 .allMatch(
