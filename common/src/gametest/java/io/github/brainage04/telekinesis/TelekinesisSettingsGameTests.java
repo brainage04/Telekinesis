@@ -3,21 +3,18 @@ package io.github.brainage04.telekinesis;
 import static io.github.brainage04.telekinesis.TelekinesisDropGameTests.check;
 import static io.github.brainage04.telekinesis.TelekinesisDropGameTests.enabledPlayer;
 
-import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import io.github.brainage04.brainagelib.gametest.GameTestPlayer;
+import io.github.brainage04.brainagelib.platform.IServerPlatform;
 import io.github.brainage04.telekinesis.config.TelekinesisConfigManager;
-import io.github.brainage04.telekinesis.platform.ITelekinesisPlatform;
 import io.github.brainage04.telekinesis.player.TelekinesisPlayerSettings;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.util.function.Consumer;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTestHelper;
-import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.permissions.PermissionSet;
 
@@ -116,9 +113,8 @@ public final class TelekinesisSettingsGameTests {
     }
 
     private static void restartAndEditPreferences(final GameTestHelper helper) throws IOException {
-        final MinecraftServer server = helper.getLevel().getServer();
-        final SettingsLifecycle lifecycle = new SettingsLifecycle();
-        final Path file = lifecycle.configDirectory().resolve("telekinesis-players.json");
+        final Path directory = Path.of("telekinesis-gametest");
+        final Path file = directory.resolve("telekinesis-players.json");
         Files.createDirectories(file.getParent());
         try (GameTestPlayer fixture = enabledPlayer(helper, "TkSaved", PLAYER_POS)) {
             final ServerPlayer player = fixture.player();
@@ -138,8 +134,7 @@ public final class TelekinesisSettingsGameTests {
                             .formatted(player.getUUID());
             final String enabled = disabled.replace("false", "true");
             Files.writeString(file, disabled);
-            TelekinesisPlayerSettings.initialize(lifecycle);
-            lifecycle.started.accept(server);
+            TelekinesisPlayerSettings.start(directory);
             expectPreference(player, false);
 
             check(TelekinesisPlayerSettings.setEnabled(player, true), "The change must be saved");
@@ -162,7 +157,7 @@ public final class TelekinesisSettingsGameTests {
                     "enable",
                     "Your preference is enabled for this session, but it could not be saved.");
             expectPreference(player, true);
-            lifecycle.stopping.accept(server);
+            TelekinesisPlayerSettings.stop();
             check(
                     Files.readString(file).equals("{broken"),
                     "Neither a change nor shutdown may overwrite the unreadable file");
@@ -170,19 +165,19 @@ public final class TelekinesisSettingsGameTests {
             for (String unreadable :
                     new String[] {"{broken", "{\"schemaVersion\":2,\"players\":{}}"}) {
                 Files.writeString(file, unreadable);
-                lifecycle.started.accept(server);
+                TelekinesisPlayerSettings.start(directory);
                 check(
                         !TelekinesisPlayerSettings.setEnabled(player, false),
                         "A change after an unreadable start must report not saved");
                 expectPreference(player, false);
-                lifecycle.stopping.accept(server);
+                TelekinesisPlayerSettings.stop();
                 check(
                         Files.readString(file).equals(unreadable),
                         "A file unreadable at startup must not be overwritten");
             }
 
             Files.writeString(file, disabled);
-            lifecycle.started.accept(server);
+            TelekinesisPlayerSettings.start(directory);
             expectPreference(player, false);
             check(TelekinesisPlayerSettings.setEnabled(player, true), "A restart must save again");
             Files.writeString(file, "{broken");
@@ -192,11 +187,11 @@ public final class TelekinesisSettingsGameTests {
             check(
                     TelekinesisPlayerSettings.setEnabled(player, false),
                     "A repaired file must be saved to again");
-            lifecycle.stopping.accept(server);
+            TelekinesisPlayerSettings.stop();
             expectPreference(player, true);
         } finally {
             Files.deleteIfExists(file);
-            lifecycle.started.accept(server);
+            TelekinesisPlayerSettings.start(IServerPlatform.get().configDirectory());
         }
     }
 
@@ -265,31 +260,5 @@ public final class TelekinesisSettingsGameTests {
                 .getCommands()
                 .getDispatcher()
                 .execute(("telekinesis " + command).trim(), source);
-    }
-
-    private static final class SettingsLifecycle implements ITelekinesisPlatform {
-        private Consumer<MinecraftServer> started;
-        private Consumer<MinecraftServer> stopping;
-
-        @Override
-        public Path configDirectory() {
-            return Path.of("telekinesis-gametest");
-        }
-
-        @Override
-        public void registerCommands(
-                final Consumer<CommandDispatcher<CommandSourceStack>> callback) {
-            throw new UnsupportedOperationException();
-        }
-
-        @Override
-        public void registerServerStarted(final Consumer<MinecraftServer> callback) {
-            this.started = callback;
-        }
-
-        @Override
-        public void registerServerStopping(final Consumer<MinecraftServer> callback) {
-            this.stopping = callback;
-        }
     }
 }

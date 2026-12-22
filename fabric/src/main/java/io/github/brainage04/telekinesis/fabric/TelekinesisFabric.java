@@ -6,6 +6,6 @@ import net.fabricmc.api.ModInitializer;
 public final class TelekinesisFabric implements ModInitializer {
     @Override
     public void onInitialize() {
-        Telekinesis.initialize(FabricTelekinesisPlatform.INSTANCE);
+        Telekinesis.initialize();
     }
 }

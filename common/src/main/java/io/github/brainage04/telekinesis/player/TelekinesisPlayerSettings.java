@@ -4,9 +4,7 @@ import io.github.brainage04.brainagelib.storage.JsonFile;
 import io.github.brainage04.brainagelib.storage.WorldPlayerStore;
 import io.github.brainage04.telekinesis.Telekinesis;
 import io.github.brainage04.telekinesis.config.TelekinesisConfigManager;
-import io.github.brainage04.telekinesis.platform.ITelekinesisPlatform;
 import java.nio.file.Path;
-import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 
 /**
@@ -29,18 +27,13 @@ public final class TelekinesisPlayerSettings {
                 .build();
     }
 
-    public static void initialize(final ITelekinesisPlatform platform) {
-        file = platform.configDirectory().resolve(FILE_NAME);
-        platform.registerServerStarted(TelekinesisPlayerSettings::start);
-        platform.registerServerStopping(TelekinesisPlayerSettings::stop);
-    }
-
-    private static synchronized void start(final MinecraftServer server) {
+    public static synchronized void start(final Path configDirectory) {
+        file = configDirectory.resolve(FILE_NAME);
         reloadFailed = false;
         STORE.load(file);
     }
 
-    private static synchronized void stop(final MinecraftServer server) {
+    public static synchronized void stop() {
         if (!reloadFailed) {
             STORE.close();
         }
