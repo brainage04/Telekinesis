@@ -39,6 +39,8 @@ public final class TelekinesisGallery implements FabricClientGameTest {
 
     private static final int ITEM_NAME_TICKS = 45;
     private static final int DROP_TICKS = 30;
+    // A dying mob falls for 20 ticks, and its smoke hides the ground for about 40 more.
+    private static final int DEATH_TICKS = 65;
     private static final double CHEST_DISTANCE = 3.4D;
     private static final double SCENE_SIZE = 40.0D;
     private static final double[][] HERD = {
@@ -77,7 +79,7 @@ public final class TelekinesisGallery implements FabricClientGameTest {
                     viewer.gameMode.destroyBlock(chest);
                     requireDrops(viewer, CHEST_SITE, enabled);
                 });
-        finish(picture, CHEST_SITE);
+        finish(picture, CHEST_SITE, DROP_TICKS);
     }
 
     private void herd(final String picture, final boolean enabled) {
@@ -93,7 +95,7 @@ public final class TelekinesisGallery implements FabricClientGameTest {
                     }
                     requireDrops(viewer, HERD_SITE, enabled);
                 });
-        finish(picture, HERD_SITE);
+        finish(picture, HERD_SITE, DEATH_TICKS);
     }
 
     private void arrive(final GalleryView site, final Item held, final boolean enabled) {
@@ -114,8 +116,8 @@ public final class TelekinesisGallery implements FabricClientGameTest {
                 "Your Telekinesis preference is now " + (enabled ? "enabled" : "disabled") + ".");
     }
 
-    private void finish(final String picture, final GalleryView site) {
-        gallery.context().waitTicks(DROP_TICKS);
+    private void finish(final String picture, final GalleryView site, final int ticks) {
+        gallery.context().waitTicks(ticks);
         gallery.requireViewer(site);
         gallery.capture(picture);
         gallery.onServer(viewer -> clear(viewer.level(), site));
