@@ -566,7 +566,8 @@ public final class TelekinesisShowcase {
                         Blocks.RESPAWN_ANCHOR
                                 .defaultBlockState()
                                 .setValue(RespawnAnchorBlock.CHARGE, 4));
-        // The ground and the wall withstand the blast, and the wall keeps its fire off the player.
+        // Obsidian and ender chests withstand the blast. The chests keep its fire off the player,
+        // and no fire settles on them because they are not full blocks.
         for (BlockPos ground :
                 BlockPos.betweenClosed(anchor.offset(-6, -1, -4), anchor.offset(6, -1, 7))) {
             player.level().setBlockAndUpdate(ground, Blocks.OBSIDIAN.defaultBlockState());
@@ -574,7 +575,7 @@ public final class TelekinesisShowcase {
         for (int x = -2; x <= 2; x++) {
             player.level()
                     .setBlockAndUpdate(
-                            this.target.offset(x, 0, 1), Blocks.OBSIDIAN.defaultBlockState());
+                            this.target.offset(x, 0, 1), Blocks.ENDER_CHEST.defaultBlockState());
         }
         fillChest(player.level(), anchor.east(2), new ItemStack(Items.EMERALD, 64));
         this.aim = Vec3.atCenterOf(anchor).add(0.0D, 0.4D, 0.0D);
