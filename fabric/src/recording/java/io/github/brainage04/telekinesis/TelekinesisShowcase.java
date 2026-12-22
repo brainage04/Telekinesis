@@ -377,7 +377,10 @@ public final class TelekinesisShowcase {
                     context.getInput().holdKey(options -> options.keyUp);
                 }
                 ClientGameTestPlayerActions.lookAtBlock(context, log);
-                ClientGameTestPlayerActions.requireLookingAtBlock(context, log);
+                // The view turns over a few ticks, and the axe can break the log before it stops.
+                if (!isBroken(log)) {
+                    ClientGameTestPlayerActions.requireLookingAtBlock(context, log);
+                }
                 if (walkingIn) {
                     context.waitFor(
                             client -> client.player.position().z() <= TRUNK_STAND_Z,
@@ -393,6 +396,10 @@ public final class TelekinesisShowcase {
             context.getInput().releaseKey(options -> options.keyUp);
             context.getInput().releaseKey(options -> options.keyAttack);
         }
+    }
+
+    private boolean isBroken(final BlockPos log) {
+        return context.computeOnClient(client -> client.level.getBlockState(log).isAir());
     }
 
     private void mobKill() {
