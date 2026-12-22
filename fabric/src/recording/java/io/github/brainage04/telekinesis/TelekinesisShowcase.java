@@ -97,6 +97,9 @@ public final class TelekinesisShowcase {
     private static final double TRUNK_WALK_END_Z = 8.8D;
     private static final float STRAIGHT_UP_PITCH = -90.0F;
     private static final int LOOK_UP_TICKS = 18;
+    private static final float STRAIGHT_DOWN_PITCH = 90.0F;
+    private static final int LOOK_DOWN_TICKS = 13;
+    private static final int EMERALD_STACKS = 9;
     private static final int LAST_INVENTORY_SLOT = 35;
 
     private final ClientGameTestContext context;
@@ -171,7 +174,21 @@ public final class TelekinesisShowcase {
                         List.of(Items.DIAMOND),
                         this::mineTarget);
         this.stage(full, full.id() + ".off", full.off(), "disable", false, full.drops());
-        this.stage(full, full.id() + ".on", full.on(), "enable", false, full.drops());
+        final Pair atYourFeet =
+                new Pair(
+                        full.id(),
+                        full.title(),
+                        full.off(),
+                        full.on(),
+                        full.build(),
+                        full.drops(),
+                        () -> {
+                            this.mineTarget();
+                            ClientGameTestPlayerActions.turnPitch(
+                                    this.context, STRAIGHT_DOWN_PITCH, LOOK_DOWN_TICKS);
+                        });
+        this.stage(
+                atYourFeet, full.id() + ".on", full.on(), "enable", false, atYourFeet.drops());
         this.server.runOnServer(
                 minecraftServer ->
                         check(
@@ -450,6 +467,15 @@ public final class TelekinesisShowcase {
         }
     }
 
+    /** Several stacks, so a blast visibly scatters them. */
+    private static ItemStack[] emeralds() {
+        final ItemStack[] stacks = new ItemStack[EMERALD_STACKS];
+        for (int stack = 0; stack < stacks.length; stack++) {
+            stacks[stack] = new ItemStack(Items.EMERALD, 7);
+        }
+        return stacks;
+    }
+
     private void growTree(final ServerPlayer player) {
         final ServerLevel level = player.level();
         check(
@@ -555,7 +581,7 @@ public final class TelekinesisShowcase {
     private void placeTnt(final ServerPlayer player) {
         final BlockPos tnt = this.target.north(5);
         player.level().setBlockAndUpdate(tnt, Blocks.TNT.defaultBlockState());
-        fillChest(player.level(), tnt.east(), new ItemStack(Items.EMERALD, 64));
+        fillChest(player.level(), tnt.east(), emeralds());
         player.teleportTo(CENTRE_X, this.floor, TNT_STAND_Z);
         this.aim = Vec3.atCenterOf(tnt);
         hold(player, new ItemStack(Items.FLINT_AND_STEEL));
@@ -580,7 +606,7 @@ public final class TelekinesisShowcase {
                     .setBlockAndUpdate(
                             this.target.offset(x, 0, 1), Blocks.ENDER_CHEST.defaultBlockState());
         }
-        fillChest(player.level(), anchor.east(2), new ItemStack(Items.EMERALD, 64));
+        fillChest(player.level(), anchor.east(2), emeralds());
         this.aim = Vec3.atCenterOf(anchor).add(0.0D, 0.4D, 0.0D);
         // Armour would let a player live through the blast; this does it without covering them.
         player.addEffect(
