@@ -3,5 +3,5 @@
   "structure": "minecraftmodconventions:empty",
   "max_ticks": 20,
   "type": "minecraft:function",
-  "function": "telekinesis:partial_inventory_conserves_overflow"
+  "function": "telekinesis:kill_loot_and_experience_go_to_the_killer"
 }

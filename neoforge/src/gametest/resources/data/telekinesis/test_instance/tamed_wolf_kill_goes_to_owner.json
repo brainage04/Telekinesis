@@ -1,7 +1,0 @@
-{
-  "environment": "minecraft:default",
-  "structure":"minecraftmodconventions:empty",
-  "max_ticks": 20,
-  "type": "minecraft:function",
-  "function": "telekinesis:tamed_wolf_kill_goes_to_owner"
-}

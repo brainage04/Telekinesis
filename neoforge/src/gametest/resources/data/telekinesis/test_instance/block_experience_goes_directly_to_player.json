@@ -1,7 +1,0 @@
-{
-  "environment": "minecraft:default",
-  "structure":"minecraftmodconventions:empty",
-  "max_ticks": 20,
-  "type": "minecraft:function",
-  "function": "telekinesis:block_experience_goes_directly_to_player"
-}

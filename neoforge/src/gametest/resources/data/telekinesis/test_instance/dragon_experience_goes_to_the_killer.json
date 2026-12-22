@@ -1,7 +1,8 @@
 {
   "environment": "minecraft:default",
   "structure": "minecraftmodconventions:empty",
-  "max_ticks": 20,
+  "max_ticks": 300,
+  "padding": 16,
   "type": "minecraft:function",
-  "function": "telekinesis:nested_breaks_restore_outer_player"
+  "function": "telekinesis:dragon_experience_goes_to_the_killer"
 }
