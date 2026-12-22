@@ -268,7 +268,9 @@ public final class TelekinesisDropGameTests {
                 }
                 first.player().gameMode.destroyBlock(helper.absolutePos(lower));
                 last.player().gameMode.destroyBlock(helper.absolutePos(upper));
-                discardDrops(helper);
+                if (!lastEnabled) {
+                    discardDrops(helper);
+                }
 
                 final BlockState leaf = helper.getBlockState(top);
                 check(leaf.is(Blocks.OAK_LEAVES), "The top leaf must still stand");
@@ -280,12 +282,15 @@ public final class TelekinesisDropGameTests {
                 check(
                         leafDrops(last.player()) > 0 == lastEnabled,
                         "The last cutter must be paid only with Telekinesis on");
-                check(
-                        helper.getLevel()
-                                        .getEntitiesOfClass(ItemEntity.class, dropArea(helper))
-                                        .isEmpty()
-                                == lastEnabled,
-                        "The leaf's drops must stay in the world only with Telekinesis off");
+                if (lastEnabled) {
+                    checkNothingDropped(helper);
+                } else {
+                    check(
+                            !helper.getLevel()
+                                    .getEntitiesOfClass(ItemEntity.class, dropArea(helper))
+                                    .isEmpty(),
+                            "The leaf's drops must stay in the world");
+                }
             }
             discardDrops(helper);
         }

@@ -15,13 +15,14 @@ class TelekinesisConfigManagerTest {
     @TempDir Path directory;
 
     @Test
-    void missingConfigIsCreatedAndAMissingSettingIsEnabled() throws IOException {
+    void aMissingSettingIsEnabledAndAMissingConfigIsCreated() throws IOException {
         final Path config = this.directory.resolve("telekinesis.json");
-        TelekinesisConfigManager.initialize(this.directory);
-        assertTrue(Files.exists(config));
         Files.writeString(config, "{}");
-        assertTrue(TelekinesisConfigManager.reload());
+        TelekinesisConfigManager.initialize(this.directory);
         assertTrue(TelekinesisConfigManager.config().enabled());
+        Files.delete(config);
+        TelekinesisConfigManager.initialize(this.directory);
+        assertEquals("{\n  \"enabled\": true\n}", Files.readString(config));
     }
 
     /// The literal document is the format of the released versions.
