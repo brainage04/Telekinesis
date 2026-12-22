@@ -1,7 +1,7 @@
 {
   "environment": "minecraft:default",
   "structure": "minecraftmodconventions:empty",
-  "max_ticks": 100,
+  "max_ticks": 20,
   "type": "minecraft:function",
-  "function": "telekinesis:minecarts_broken_by_player_send_cart_and_contents"
+  "function": "telekinesis:operator_commands_change_and_reload_the_server_setting"
 }

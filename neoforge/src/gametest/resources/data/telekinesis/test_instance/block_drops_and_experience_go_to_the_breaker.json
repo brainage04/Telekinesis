@@ -3,5 +3,5 @@
   "structure": "minecraftmodconventions:empty",
   "max_ticks": 20,
   "type": "minecraft:function",
-  "function": "telekinesis:silk_touch_preserves_loot_and_suppresses_experience"
+  "function": "telekinesis:block_drops_and_experience_go_to_the_breaker"
 }

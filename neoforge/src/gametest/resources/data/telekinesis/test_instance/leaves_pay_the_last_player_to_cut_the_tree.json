@@ -3,5 +3,5 @@
   "structure": "minecraftmodconventions:empty",
   "max_ticks": 20,
   "type": "minecraft:function",
-  "function": "telekinesis:preferences_survive_server_lifecycle"
+  "function": "telekinesis:leaves_pay_the_last_player_to_cut_the_tree"
 }

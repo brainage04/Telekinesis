@@ -397,6 +397,18 @@ public final class TelekinesisShowcase {
                             .defaultBlockState(),
                     2);
         }
+        for (BlockPos pos :
+                BlockPos.betweenClosed(
+                        -SITE_SIZE,
+                        this.floor - SITE_DEPTH,
+                        -SITE_SIZE,
+                        SITE_SIZE * 2,
+                        this.floor + SITE_DEPTH,
+                        SITE_SIZE * 2)) {
+            if (level.getBlockState(pos).is(Blocks.FIRE)) {
+                level.setBlockAndUpdate(pos, Blocks.AIR.defaultBlockState());
+            }
+        }
         player.setGameMode(GameType.SURVIVAL);
         player.getInventory().clearContent();
         player.setExperienceLevels(0);
@@ -554,8 +566,14 @@ public final class TelekinesisShowcase {
                         Blocks.RESPAWN_ANCHOR
                                 .defaultBlockState()
                                 .setValue(RespawnAnchorBlock.CHARGE, 4));
+        // Keeps the blast's fire off the player, as in the game.
+        for (int x = -2; x <= 2; x++) {
+            player.level()
+                    .setBlockAndUpdate(
+                            this.target.offset(x, 0, 1), Blocks.OBSIDIAN.defaultBlockState());
+        }
         fillChest(player.level(), anchor.east(2), new ItemStack(Items.EMERALD, 64));
-        this.aim = Vec3.atCenterOf(anchor);
+        this.aim = Vec3.atCenterOf(anchor).add(0.0D, 0.4D, 0.0D);
         // Armour would let a player live through the blast; this does it without covering them.
         player.addEffect(
                 new MobEffectInstance(
