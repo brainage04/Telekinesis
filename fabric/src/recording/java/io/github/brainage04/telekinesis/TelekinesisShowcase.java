@@ -65,6 +65,7 @@ public final class TelekinesisShowcase {
 
     /** As far back as an item frame can be reached from, so no vanilla drop is picked up. */
     private static final double STAND_Z = 10.9D;
+
     private static final double TNT_STAND_Z = 6.5D;
     private static final double TNT_SAFE_DISTANCE = 7.0D;
 
