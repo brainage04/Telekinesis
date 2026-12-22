@@ -2,6 +2,7 @@
   "environment": "minecraft:default",
   "structure": "minecraftmodconventions:empty",
   "max_ticks": 20,
+  "padding": 16,
   "type": "minecraft:function",
-  "function": "telekinesis:operator_commands_save_and_reload"
+  "function": "telekinesis:tnt_pays_only_a_living_owner"
 }
