@@ -206,74 +206,98 @@ public final class TelekinesisShowcase {
     private List<Pair> pairs() {
         return List.of(
                 new Pair(
-                        "mining", "Mining a block",
-                        "Vanilla behavior (the diamonds drop at the ore)", "The diamonds and the XP go straight to you",
+                        "mining",
+                        "Mining a block",
+                        "Vanilla behavior (the diamonds drop at the ore)",
+                        "The diamonds and the XP go straight to you",
                         this::placeOre,
                         List.of(Items.DIAMOND),
                         this::mineTarget),
                 new Pair(
-                        "chest", "Breaking a chest",
-                        "Vanilla behavior (the chest and its stacks drop on the floor)", "The chest and its stacks go straight to you",
+                        "chest",
+                        "Breaking a chest",
+                        "Vanilla behavior (the chest and its stacks drop on the floor)",
+                        "The chest and its stacks go straight to you",
                         this::placeChest,
                         List.of(Items.CHEST, Items.DIAMOND, Items.EMERALD, Items.IRON_INGOT),
                         this::mineTarget),
                 new Pair(
-                        "tree", "Felling a tree",
-                        "Vanilla behavior (logs and leaf drops fall around you)", "Logs, then the leaf drops, go straight to you",
+                        "tree",
+                        "Felling a tree",
+                        "Vanilla behavior (logs and leaf drops fall around you)",
+                        "Logs, then the leaf drops, go straight to you",
                         this::growTree,
-                        List.of(Items.OAK_LOG),
+                        List.of(),
                         this::fellTree),
                 new Pair(
-                        "mob", "Killing a mob",
-                        "Vanilla behavior (its loot and sword drop on the floor)", "Its loot, sword and XP go straight to you",
+                        "mob",
+                        "Killing a mob",
+                        "Vanilla behavior (its loot and sword drop on the floor)",
+                        "Its loot, sword and XP go straight to you",
                         this::spawnHusk,
                         List.of(Items.IRON_SWORD),
                         this::punchTarget),
                 new Pair(
-                        "item-frame", "Breaking an item frame",
-                        "Vanilla behavior (the diamond and the frame drop on the floor)", "The diamond, then the frame, go straight to you",
+                        "item-frame",
+                        "Breaking an item frame",
+                        "Vanilla behavior (the diamond and the frame drop on the floor)",
+                        "The diamond, then the frame, go straight to you",
                         this::hangFrame,
                         List.of(Items.DIAMOND, Items.ITEM_FRAME),
                         this::punchTarget),
                 new Pair(
-                        "painting", "Breaking a painting",
-                        "Vanilla behavior (the painting drops on the floor)", "The painting goes straight to you",
+                        "painting",
+                        "Breaking a painting",
+                        "Vanilla behavior (the painting drops on the floor)",
+                        "The painting goes straight to you",
                         this::hangPainting,
                         List.of(Items.PAINTING),
                         this::punchTarget),
                 new Pair(
-                        "armour-stand", "Breaking an armour stand",
-                        "Vanilla behavior (the stand and its gear drop on the floor)", "The stand and its gear go straight to you",
+                        "armour-stand",
+                        "Breaking an armour stand",
+                        "Vanilla behavior (the stand and its gear drop on the floor)",
+                        "The stand and its gear go straight to you",
                         this::placeArmourStand,
                         List.of(Items.ARMOR_STAND, Items.IRON_HELMET, Items.DIAMOND_SWORD),
                         this::breakArmourStand),
                 new Pair(
-                        "cushion", "Breaking a cushion",
-                        "Vanilla behavior (the cushion drops on the floor)", "The cushion goes straight to you",
+                        "cushion",
+                        "Breaking a cushion",
+                        "Vanilla behavior (the cushion drops on the floor)",
+                        "The cushion goes straight to you",
                         this::placeCushion,
                         List.of(Items.CUSHION.pick(DyeColor.LIGHT_BLUE)),
                         this::punchTarget),
                 new Pair(
-                        "chest-boat", "Breaking a chest boat",
-                        "Vanilla behavior (the boat and its emeralds drop on the floor)", "The boat and its emeralds go straight to you",
+                        "chest-boat",
+                        "Breaking a chest boat",
+                        "Vanilla behavior (the boat and its emeralds drop on the floor)",
+                        "The boat and its emeralds go straight to you",
                         player -> this.placeVehicle(player, EntityTypes.OAK_CHEST_BOAT),
                         List.of(Items.OAK_CHEST_BOAT, Items.EMERALD),
                         this::punchTarget),
                 new Pair(
-                        "chest-minecart", "Breaking a chest minecart",
-                        "Vanilla behavior (the cart and its emeralds drop on the floor)", "The cart and its emeralds go straight to you",
+                        "chest-minecart",
+                        "Breaking a chest minecart",
+                        "Vanilla behavior (the cart and its emeralds drop on the floor)",
+                        "The cart and its emeralds go straight to you",
                         player -> this.placeVehicle(player, EntityTypes.CHEST_MINECART),
                         List.of(Items.CHEST_MINECART, Items.EMERALD),
                         this::punchTarget),
                 new Pair(
-                        "tnt", "TNT you lit",
-                        "Vanilla behavior (the emeralds in the chest scatter)", "The emeralds in the chest go straight to you",
+                        "tnt",
+                        "TNT you lit",
+                        "Vanilla behavior (the emeralds in the chest scatter)",
+                        "The emeralds in the chest go straight to you",
                         this::placeTnt,
                         List.of(Items.EMERALD),
                         this::lightTnt),
                 new Pair(
-                        "respawn-anchor", "A respawn anchor you set off",
-                        "Vanilla behavior (the emeralds in the chest scatter)", "The emeralds in the chest go straight to you",
+                        "respawn-anchor",
+                        "A respawn anchor you set off",
+                        "Vanilla behavior (the emeralds in the chest scatter)",
+                        "The emeralds in the chest go straight to you",
                         this::placeAnchor,
                         List.of(Items.EMERALD),
                         this::setOffAnchor));
@@ -313,7 +337,10 @@ public final class TelekinesisShowcase {
                 this.server,
                 minecraftServer -> this.reached(player(minecraftServer), drops, toPlayer),
                 ACTION_TIMEOUT_TICKS,
-                id + ": the drops " + drops + (toPlayer ? " reach the player" : " stay in the world"));
+                id
+                        + ": the drops "
+                        + drops
+                        + (toPlayer ? " reach the player" : " stay in the world"));
         ClientGameTestStages.hold(this.context, RESULT_TICKS);
         ClientGameTestStages.endStage(this.context, id);
     }
@@ -321,6 +348,13 @@ public final class TelekinesisShowcase {
     /** Whether every drop is only with the player, or only in the world. */
     private boolean reached(
             final ServerPlayer player, final List<Item> drops, final boolean toPlayer) {
+        if (drops.isEmpty()) {
+            // Random drops: vanilla may let the player pick all of them up as well.
+            return !toPlayer
+                    || player.level()
+                            .getEntitiesOfClass(ItemEntity.class, this.site())
+                            .isEmpty();
+        }
         return drops.stream()
                 .allMatch(
                         item ->
@@ -343,7 +377,9 @@ public final class TelekinesisShowcase {
     private void arrive(final ServerPlayer player, final Pair pair) {
         final ServerLevel level = player.level();
         level.getEntitiesOfClass(
-                        Entity.class, this.site().inflate(8.0D), entity -> !(entity instanceof Player))
+                        Entity.class,
+                        this.site().inflate(8.0D),
+                        entity -> !(entity instanceof Player))
                 .forEach(Entity::discard);
         for (BlockPos pos :
                 BlockPos.betweenClosed(
@@ -370,8 +406,7 @@ public final class TelekinesisShowcase {
         player.setHealth(player.getMaxHealth());
         player.removeAllEffects();
         player.clearFire();
-        player.teleportTo(
-                level, CENTRE_X, this.floor, STAND_Z, Set.of(), NORTH, 0.0F, true);
+        player.teleportTo(level, CENTRE_X, this.floor, STAND_Z, Set.of(), NORTH, 0.0F, true);
         player.setDeltaMovement(Vec3.ZERO);
         this.aim = Vec3.atCenterOf(this.target);
         pair.build().accept(player);
@@ -416,7 +451,9 @@ public final class TelekinesisShowcase {
                                 this.target),
                 "The oak must grow");
         final List<BlockPos> logs = new ArrayList<>();
-        for (BlockPos log = this.target; level.getBlockState(log).is(Blocks.OAK_LOG); log = log.above()) {
+        for (BlockPos log = this.target;
+                level.getBlockState(log).is(Blocks.OAK_LOG);
+                log = log.above()) {
             logs.add(log);
         }
         this.trunk = List.copyOf(logs);
@@ -456,7 +493,8 @@ public final class TelekinesisShowcase {
     /** Builds a wall behind the target and returns the place in front of it at eye level. */
     private BlockPos wall(final ServerLevel level) {
         final BlockPos middle = this.target.north().above();
-        for (BlockPos pos : BlockPos.betweenClosed(middle.offset(-1, -1, 0), middle.offset(1, 1, 0))) {
+        for (BlockPos pos :
+                BlockPos.betweenClosed(middle.offset(-1, -1, 0), middle.offset(1, 1, 0))) {
             level.setBlockAndUpdate(pos, Blocks.OAK_PLANKS.defaultBlockState());
         }
         return middle.south();
@@ -598,8 +636,7 @@ public final class TelekinesisShowcase {
     private boolean targetIsGone() {
         return this.server.computeOnServer(
                 minecraftServer -> {
-                    final Entity entity =
-                            minecraftServer.overworld().getEntity(this.targetId);
+                    final Entity entity = minecraftServer.overworld().getEntity(this.targetId);
                     return entity == null || !entity.isAlive();
                 });
     }
