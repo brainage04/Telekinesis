@@ -1458,7 +1458,9 @@ public final class TelekinesisShowcase {
                 Block.UPDATE_CLIENTS);
         emeraldChest(nether, NETHER_BED_FOOT.north().east(2));
 
+        // film-setting: every stage is filmed at noon
         command(server, "gamerule advance_time false");
+        // film-setting: every stage is filmed in clear weather
         command(server, "gamerule advance_weather false");
         command(server, "gamerule spawn_mobs false");
         // film-setting: every stage is filmed in clear weather
