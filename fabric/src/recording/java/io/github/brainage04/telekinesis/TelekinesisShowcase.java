@@ -566,7 +566,11 @@ public final class TelekinesisShowcase {
                         Blocks.RESPAWN_ANCHOR
                                 .defaultBlockState()
                                 .setValue(RespawnAnchorBlock.CHARGE, 4));
-        // Keeps the blast's fire off the player, as in the game.
+        // The ground and the wall withstand the blast, and the wall keeps its fire off the player.
+        for (BlockPos ground :
+                BlockPos.betweenClosed(anchor.offset(-6, -1, -4), anchor.offset(6, -1, 7))) {
+            player.level().setBlockAndUpdate(ground, Blocks.OBSIDIAN.defaultBlockState());
+        }
         for (int x = -2; x <= 2; x++) {
             player.level()
                     .setBlockAndUpdate(
