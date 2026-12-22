@@ -187,8 +187,7 @@ public final class TelekinesisShowcase {
                             ClientGameTestPlayerActions.turnPitch(
                                     this.context, STRAIGHT_DOWN_PITCH, LOOK_DOWN_TICKS);
                         });
-        this.stage(
-                atYourFeet, full.id() + ".on", full.on(), "enable", false, atYourFeet.drops());
+        this.stage(atYourFeet, full.id() + ".on", full.on(), "enable", false, atYourFeet.drops());
         this.server.runOnServer(
                 minecraftServer ->
                         check(
@@ -715,20 +714,20 @@ public final class TelekinesisShowcase {
                 "the flint and steel primes the TNT");
         ClientGameTestPlayerActions.walkAwayFrom(
                 this.context, Vec3.atCenterOf(tnt), TNT_SAFE_DISTANCE);
-        this.waitForAir(tnt.east());
+        this.waitUntilDestroyed(tnt.east());
     }
 
     private void setOffAnchor() {
         final BlockPos anchor = this.target.north(2);
         ClientGameTestPlayerActions.useOnBlock(this.context, anchor);
-        this.waitForAir(anchor.east(2));
+        this.waitUntilDestroyed(anchor.east(2));
     }
 
-    private void waitForAir(final BlockPos chest) {
+    private void waitUntilDestroyed(final BlockPos chest) {
         ClientGameTestWaits.waitForServer(
                 this.context,
                 this.server,
-                minecraftServer -> minecraftServer.overworld().getBlockState(chest).isAir(),
+                minecraftServer -> !minecraftServer.overworld().getBlockState(chest).is(Blocks.CHEST),
                 ACTION_TIMEOUT_TICKS,
                 "the blast destroys the chest");
     }
