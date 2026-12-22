@@ -1,18 +1,13 @@
 package io.github.brainage04.telekinesis;
 
-import io.github.brainage04.minecraftmodconventions.ClientGameTestServers;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 
-@SuppressWarnings("UnstableApiUsage")
+/** Runs the showcase film, which checks where the drops of every scene end up. */
+@SuppressWarnings("UnstableApiUsage") // Fabric's client GameTest API is experimental
 public final class TelekinesisClientGameTest implements FabricClientGameTest {
     @Override
     public void runTest(final ClientGameTestContext context) {
-        ClientGameTestServers.withDedicatedServer(
-                context,
-                TelekinesisShowcase.serverProperties(),
-                "Telekinesis recording GameTest",
-                TelekinesisShowcase::buildWorld,
-                server -> TelekinesisShowcase.film(context, server));
+        TelekinesisShowcase.run(context);
     }
 }
