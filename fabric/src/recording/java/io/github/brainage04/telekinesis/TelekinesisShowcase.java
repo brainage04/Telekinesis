@@ -12,6 +12,7 @@ import static io.github.brainage04.minecraftmodconventions.ClientGameTestScenes.
 
 import io.github.brainage04.minecraftmodconventions.ClientGameTestPlayerActions;
 import io.github.brainage04.minecraftmodconventions.ClientGameTestScenes;
+import io.github.brainage04.minecraftmodconventions.ClientGameTestStages;
 import io.github.brainage04.minecraftmodconventions.ClientGameTestWaits;
 import io.github.brainage04.minecraftmodconventions.FilmCaptions;
 import io.github.brainage04.telekinesis.config.TelekinesisConfigManager;
@@ -181,6 +182,12 @@ public final class TelekinesisShowcase {
     }
 
     private void film() {
+        ClientGameTestStages.allowSettingForTake(
+                context, "renderDistance", "the stages are filmed out to the horizon");
+        ClientGameTestStages.allowSettingForTake(
+                context, "particles", "fewer particles keep the drops in view");
+        ClientGameTestStages.allowSettingForTake(
+                context, "fov", "the blast stages zoom in on the block that explodes");
         final boolean previousTelekinesis =
                 server.computeOnServer(
                         minecraftServer -> {
