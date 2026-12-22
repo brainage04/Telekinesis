@@ -404,6 +404,6 @@ public final class TelekinesisDropGameTests {
     }
 
     private static AABB dropArea(final GameTestHelper helper) {
-        return new AABB(helper.absolutePos(TARGET_POS)).inflate(3.0D);
+        return new AABB(helper.absolutePos(TARGET_POS)).inflate(3.0D).intersect(helper.getBounds());
     }
 }
