@@ -69,11 +69,12 @@ public final class TelekinesisGallery implements FabricClientGameTest {
     }
 
     private void chest(final String picture, final boolean enabled) {
-        gallery.onServer(viewer -> fillChest(viewer.level()));
+        final BlockPos chest =
+                gallery.server().computeOnServer(server -> fillChest(server.overworld()));
         arrive(CHEST_SITE, Items.DIAMOND_AXE, enabled);
         gallery.onServer(
                 viewer -> {
-                    viewer.gameMode.destroyBlock(chestPos(viewer.level()));
+                    viewer.gameMode.destroyBlock(chest);
                     requireDrops(viewer, CHEST_SITE, enabled);
                 });
         finish(picture, CHEST_SITE);
@@ -138,10 +139,6 @@ public final class TelekinesisGallery implements FabricClientGameTest {
         return AABB.ofSize(site.position(), SCENE_SIZE, SCENE_SIZE, SCENE_SIZE);
     }
 
-    private static BlockPos chestPos(final ServerLevel level) {
-        return ground(level, CHEST_SITE.at(CHEST_DISTANCE, 0.0D, 0.0D));
-    }
-
     private static BlockPos ground(final ServerLevel level, final Vec3 near) {
         final BlockPos column = BlockPos.containing(near);
         return column.atY(
@@ -152,8 +149,8 @@ public final class TelekinesisGallery implements FabricClientGameTest {
                         column.getZ()));
     }
 
-    private static void fillChest(final ServerLevel level) {
-        final BlockPos pos = chestPos(level);
+    private static BlockPos fillChest(final ServerLevel level) {
+        final BlockPos pos = ground(level, CHEST_SITE.at(CHEST_DISTANCE, 0.0D, 0.0D));
         level.setBlockAndUpdate(
                 pos,
                 Blocks.CHEST
@@ -179,6 +176,7 @@ public final class TelekinesisGallery implements FabricClientGameTest {
         for (int slot = 0; slot < loot.size(); slot++) {
             chest.setItem(slot, loot.get(slot));
         }
+        return pos;
     }
 
     private static void spawnHerd(final ServerLevel level) {
