@@ -254,28 +254,40 @@ public final class TelekinesisDropGameTests {
     }
 
     public static void leavesPayTheLastPlayerToCutTheTree(final GameTestHelper helper) {
-        try (GameTestPlayer first = enabledPlayer(helper, "TkFirstCut", PLAYER_POS);
-                GameTestPlayer last = enabledPlayer(helper, "TkLastCut", PLAYER_POS.east())) {
-            final BlockPos lower = TARGET_POS;
-            final BlockPos upper = lower.above();
-            final BlockPos top = upper.above();
-            helper.setBlock(lower, Blocks.OAK_LOG);
-            helper.setBlock(upper, Blocks.OAK_LOG);
-            for (BlockPos leaf : new BlockPos[] {lower.east(), upper.east(), top.east(), top}) {
-                helper.setBlock(leaf, Blocks.OAK_LEAVES);
-            }
-            first.player().gameMode.destroyBlock(helper.absolutePos(lower));
-            last.player().gameMode.destroyBlock(helper.absolutePos(upper));
+        for (boolean lastEnabled : new boolean[] {true, false}) {
+            try (GameTestPlayer first = enabledPlayer(helper, "TkFirstCut", PLAYER_POS);
+                    GameTestPlayer last = enabledPlayer(helper, "TkLastCut", PLAYER_POS.east())) {
+                TelekinesisPlayerSettings.setEnabled(last.player(), lastEnabled);
+                final BlockPos lower = TARGET_POS;
+                final BlockPos upper = lower.above();
+                final BlockPos top = upper.above();
+                helper.setBlock(lower, Blocks.OAK_LOG);
+                helper.setBlock(upper, Blocks.OAK_LOG);
+                for (BlockPos leaf : new BlockPos[] {lower.east(), upper.east(), top.east(), top}) {
+                    helper.setBlock(leaf, Blocks.OAK_LEAVES);
+                }
+                first.player().gameMode.destroyBlock(helper.absolutePos(lower));
+                last.player().gameMode.destroyBlock(helper.absolutePos(upper));
+                discardDrops(helper);
 
-            final BlockState leaf = helper.getBlockState(top);
-            check(leaf.is(Blocks.OAK_LEAVES), "The top leaf must still stand");
-            helper.setBlock(top, Blocks.AIR);
-            for (int roll = 0; roll < LEAF_ROLLS; roll++) {
-                Block.dropResources(leaf, helper.getLevel(), helper.absolutePos(top));
+                final BlockState leaf = helper.getBlockState(top);
+                check(leaf.is(Blocks.OAK_LEAVES), "The top leaf must still stand");
+                helper.setBlock(top, Blocks.AIR);
+                for (int roll = 0; roll < LEAF_ROLLS; roll++) {
+                    Block.dropResources(leaf, helper.getLevel(), helper.absolutePos(top));
+                }
+                check(leafDrops(first.player()) == 0, "The first cutter must not be paid");
+                check(
+                        leafDrops(last.player()) > 0 == lastEnabled,
+                        "The last cutter must be paid only with Telekinesis on");
+                check(
+                        helper.getLevel()
+                                        .getEntitiesOfClass(ItemEntity.class, dropArea(helper))
+                                        .isEmpty()
+                                == lastEnabled,
+                        "The leaf's drops must stay in the world only with Telekinesis off");
             }
-            check(leafDrops(first.player()) == 0, "The first cutter must not be paid");
-            check(leafDrops(last.player()) > 0, "The last cutter must be paid");
-            checkNothingDropped(helper);
+            discardDrops(helper);
         }
         helper.succeed();
     }

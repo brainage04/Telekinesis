@@ -88,12 +88,16 @@ public final class TelekinesisSettingsGameTests {
             expect(fixture, source, "config enabled toggle", now + "enabled.");
             expect(fixture, source, "config enabled toggle", now + "disabled.");
             expect(fixture, source, "config enabled enable", now + "enabled.");
+            expect(fixture, source, "config status", "Server-wide Telekinesis is enabled.");
 
             final CommandSourceStack console =
                     helper.getLevel().getServer().createCommandSourceStack().withSuppressedOutput();
-            run(console, "config enabled disable");
-            check(!TelekinesisConfigManager.config().enabled(), "The console may disable the mod");
             expectRejected(console, "disable");
+            check(
+                    TelekinesisConfigManager.config().enabled(),
+                    "A personal command from the console must not disable the server");
+            check(execute(console, "config enabled disable") == 1, "The console may disable it");
+            check(!TelekinesisConfigManager.config().enabled(), "The console may disable the mod");
         } finally {
             TelekinesisConfigManager.setEnabled(true);
         }
@@ -145,14 +149,14 @@ public final class TelekinesisSettingsGameTests {
             expectPreference(player, false);
 
             Files.writeString(file, "{broken");
-            expect(
+            expectFailure(
                     fixture,
                     source,
                     "config reload",
                     "Could not reload telekinesis-players.json; the current values were preserved."
                             + " telekinesis.json was reloaded.");
             expectPreference(player, false);
-            expect(
+            expectFailure(
                     fixture,
                     source,
                     "enable",
@@ -162,6 +166,20 @@ public final class TelekinesisSettingsGameTests {
             check(
                     Files.readString(file).equals("{broken"),
                     "Neither a change nor shutdown may overwrite the unreadable file");
+
+            for (String unreadable :
+                    new String[] {"{broken", "{\"schemaVersion\":2,\"players\":{}}"}) {
+                Files.writeString(file, unreadable);
+                lifecycle.started.accept(server);
+                check(
+                        !TelekinesisPlayerSettings.setEnabled(player, false),
+                        "A change after an unreadable start must report not saved");
+                expectPreference(player, false);
+                lifecycle.stopping.accept(server);
+                check(
+                        Files.readString(file).equals(unreadable),
+                        "A file unreadable at startup must not be overwritten");
+            }
 
             Files.writeString(file, disabled);
             lifecycle.started.accept(server);
@@ -193,8 +211,27 @@ public final class TelekinesisSettingsGameTests {
             final CommandSourceStack source,
             final String command,
             final String message) {
+        expectAnswer(fixture, source, command, 1, message);
+    }
+
+    private static void expectFailure(
+            final GameTestPlayer fixture,
+            final CommandSourceStack source,
+            final String command,
+            final String message) {
+        expectAnswer(fixture, source, command, 0, message);
+    }
+
+    private static void expectAnswer(
+            final GameTestPlayer fixture,
+            final CommandSourceStack source,
+            final String command,
+            final int result,
+            final String message) {
         fixture.clearMessages();
-        run(source, command);
+        check(
+                execute(source, command) == result,
+                "/telekinesis " + command + " must return " + result);
         check(
                 fixture.received("[" + Telekinesis.MOD_NAME + "] " + message),
                 "/telekinesis "
@@ -207,24 +244,24 @@ public final class TelekinesisSettingsGameTests {
 
     private static void expectRejected(final CommandSourceStack source, final String command) {
         try {
-            execute(source, command);
+            dispatch(source, command);
         } catch (CommandSyntaxException expected) {
             return;
         }
         throw new AssertionError("/telekinesis " + command + " must be rejected");
     }
 
-    private static void run(final CommandSourceStack source, final String command) {
+    private static int execute(final CommandSourceStack source, final String command) {
         try {
-            execute(source, command);
+            return dispatch(source, command);
         } catch (CommandSyntaxException exception) {
             throw new AssertionError("/telekinesis " + command + " failed", exception);
         }
     }
 
-    private static void execute(final CommandSourceStack source, final String command)
+    private static int dispatch(final CommandSourceStack source, final String command)
             throws CommandSyntaxException {
-        source.getServer()
+        return source.getServer()
                 .getCommands()
                 .getDispatcher()
                 .execute(("telekinesis " + command).trim(), source);
@@ -234,7 +271,6 @@ public final class TelekinesisSettingsGameTests {
         private Consumer<MinecraftServer> started;
         private Consumer<MinecraftServer> stopping;
 
-        /// Relative to the GameTest server's own run directory.
         @Override
         public Path configDirectory() {
             return Path.of("telekinesis-gametest");

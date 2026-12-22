@@ -4,7 +4,6 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import io.github.brainage04.telekinesis.config.TelekinesisConfig;
 import io.github.brainage04.telekinesis.config.TelekinesisConfigManager;
 import java.io.IOException;
 import java.nio.file.Files;
@@ -16,10 +15,13 @@ class TelekinesisConfigManagerTest {
     @TempDir Path directory;
 
     @Test
-    void missingConfigIsCreatedEnabled() {
+    void missingConfigIsCreatedAndAMissingSettingIsEnabled() throws IOException {
+        final Path config = this.directory.resolve("telekinesis.json");
         TelekinesisConfigManager.initialize(this.directory);
-        assertTrue(new TelekinesisConfig().enabled());
-        assertTrue(Files.exists(this.directory.resolve("telekinesis.json")));
+        assertTrue(Files.exists(config));
+        Files.writeString(config, "{}");
+        assertTrue(TelekinesisConfigManager.reload());
+        assertTrue(TelekinesisConfigManager.config().enabled());
     }
 
     /// The literal document is the format of the released versions.
