@@ -178,7 +178,14 @@ public final class TelekinesisShowcase {
 
     public static void film(
             final ClientGameTestContext context, final TestDedicatedServerContext server) {
-        new TelekinesisShowcase(context, server).film();
+        try {
+            new TelekinesisShowcase(context, server).film();
+        } catch (RuntimeException | Error failure) {
+            // The harness stops the recording in a finally, and when that fails too, its exception
+            // replaces this one.
+            Telekinesis.LOGGER.error("Telekinesis recording step failed", failure);
+            throw failure;
+        }
     }
 
     private void film() {
