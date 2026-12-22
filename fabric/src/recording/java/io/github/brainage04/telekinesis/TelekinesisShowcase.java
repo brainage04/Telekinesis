@@ -62,7 +62,9 @@ import net.minecraft.world.phys.Vec3;
 public final class TelekinesisShowcase {
     private static final float NORTH = 180.0F;
     private static final double CENTRE_X = 8.5D;
-    private static final double STAND_Z = 10.5D;
+
+    /** As far back as an item frame can be reached from, so no vanilla drop is picked up. */
+    private static final double STAND_Z = 10.9D;
     private static final double TNT_STAND_Z = 6.5D;
     private static final double TNT_SAFE_DISTANCE = 7.0D;
 
