@@ -1,7 +1,0 @@
-{
-  "environment": "minecraft:default",
-  "structure":"minecraftmodconventions:empty",
-  "max_ticks": 100,
-  "type": "minecraft:function",
-  "function": "telekinesis:painting_broken_by_player_sends_the_painting"
-}

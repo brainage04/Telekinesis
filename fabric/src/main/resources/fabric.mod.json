@@ -3,7 +3,7 @@
 	"id": "${mod_id}",
 	"version": "${mod_version}",
 	"name": "${mod_name}",
-	"description": "Places drops into your inventory and experience into your total from mined blocks, cut leaves, killed mobs, broken item frames, paintings, cushions, armour stands, boats and minecarts, and explosions you cause. Vanilla clients can join.",
+	"description": "Sends drops and experience straight to the player who mined the block or killed the mob",
 	"authors": [
 		"brainage04"
 	],
@@ -21,7 +21,7 @@
 		]
 	},
 	"depends": {
-		"fabricloader": ">=${loader_version}",
+		"fabricloader": ">=0.19.5",
 		"minecraft": "~${minecraft_version}",
 		"java": ">=${java_version}",
 		"fabric-api": "*",

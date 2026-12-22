@@ -3,5 +3,5 @@
   "structure": "minecraftmodconventions:empty",
   "max_ticks": 20,
   "type": "minecraft:function",
-  "function": "telekinesis:unreadable_preferences_are_not_overwritten"
+  "function": "telekinesis:preferences_survive_restarts_and_unreadable_edits"
 }

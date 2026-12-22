@@ -3,5 +3,5 @@
   "structure": "minecraftmodconventions:empty",
   "max_ticks": 20,
   "type": "minecraft:function",
-  "function": "telekinesis:experience_repairs_mending_before_awarding_points"
+  "function": "telekinesis:nested_drops_and_later_drops_are_kept_apart"
 }

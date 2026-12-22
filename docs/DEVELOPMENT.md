@@ -35,10 +35,10 @@ This mod has no mixins of its own. It registers `TelekinesisDropPolicy` at `Drop
 every player and delivers to those whose server-wide and personal settings are both on, so a minigame that registers a
 higher policy keeps its own rules for the players in its matches. What a policy does not deliver stays in the world.
 
-## Kill, break and credit GameTests
+## GameTests
 
-`TelekinesisKillAndExplosionGameTests` summons husks with the test loot table `telekinesis:gametest/kill_probe` (one emerald plus one per Looting level), so every count is exact. Husks do not burn in daylight. The explosion tests blow up a chest of 64 emeralds, because container contents always drop while explosions destroy block loot at random. They use real players joined through BrainageLib's `GameTestPlayer`, so the killer and the TNT owner are resolved as they are in play. The bed and respawn-anchor tests build their blast in the Nether or the test level and send a second player in creative standing nearer the blast than the player who used the block, to show that BrainageLib's credit follows the user and not proximity. `expiredKillCreditLeavesKillLootInWorld` lets the game's 100-tick credit actually run out before the mob dies, instead of setting the timer to zero, which the game still credits.
+BrainageLib captures the drops, and its `DropCaptureGameTests` and `SupportBreakGameTests` cover the decorations, vehicles, beds, support blocks and credited kills. This repo tests the settings, the commands and the drop behaviour those suites leave out.
 
-`TelekinesisEntityAndCreditGameTests` covers the item frames, glowing item frames, paintings, cushions and armour stands a player breaks, with the personal setting off as the negative case, and the credited deaths that do not come from a killing blow: a hit followed by a death from something else, and a kill the game credits through its last-hurt record alone. The negative credit cases are a death nobody caused and a death the game credits to a mob, which is set up the way the game does it, a husk's non-lethal blow followed by a lethal lava hit.
+`TelekinesisDropGameTests` covers experience, Mending, overflow, kill loot, TNT, an anchor blast, the dragon, felled trees, nested drops, and each setting switched off. The explosion tests blow up a chest of 64 emeralds, because container contents always drop while explosions destroy block loot at random.
 
-`TelekinesisVehicleGameTests` breaks a boat, a chest boat and every minecart with a diamond sword (a vehicle breaks once its accumulated damage passes 40, so the helper punches until it goes), and checks each item and the container variants' contents in the inventory and nothing on the ground. Its negative cases are the personal setting off, a creative player's punch, and lava breaking a chest minecart.
+`TelekinesisSettingsGameTests` runs every command and checks its answer, then takes the preferences file through restarts and unreadable edits.
