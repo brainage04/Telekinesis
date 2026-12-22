@@ -6,5 +6,10 @@
   "additional_categories": [
     "game-mechanics"
   ],
-  "wiki_url": "https://github.com/brainage04/Telekinesis#readme"
+  "wiki_url": "https://github.com/brainage04/Telekinesis#readme",
+  "dependency_overrides": {
+    "brainagelib": {
+      "project_slug": "brainage-lib"
+    }
+  }
 }
