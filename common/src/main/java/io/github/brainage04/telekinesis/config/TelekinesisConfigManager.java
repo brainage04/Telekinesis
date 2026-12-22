@@ -2,6 +2,9 @@ package io.github.brainage04.telekinesis.config;
 
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
+import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParseException;
 import io.github.brainage04.brainagelib.storage.JsonFile;
 import io.github.brainage04.telekinesis.Telekinesis;
 import java.nio.file.Path;
@@ -25,6 +28,7 @@ public final class TelekinesisConfigManager {
                                 configDirectory.resolve("telekinesis.json"),
                                 GSON,
                                 TelekinesisConfig.class)
+                        .decoder(TelekinesisConfigManager::decode)
                         .description("Telekinesis configuration")
                         .logger(Telekinesis.LOGGER)
                         .build();
@@ -54,6 +58,19 @@ public final class TelekinesisConfigManager {
             return true;
         }
         return false;
+    }
+
+    /** Gson alone reads {@code "yes"} as false. */
+    private static TelekinesisConfig decode(final JsonElement document) {
+        if (!(document instanceof JsonObject object)) {
+            throw new JsonParseException("Expected a JSON object");
+        }
+        final JsonElement enabled = object.get("enabled");
+        if (enabled != null
+                && !(enabled.isJsonPrimitive() && enabled.getAsJsonPrimitive().isBoolean())) {
+            throw new JsonParseException("enabled must be true or false");
+        }
+        return GSON.fromJson(object, TelekinesisConfig.class);
     }
 
     private static boolean save() {

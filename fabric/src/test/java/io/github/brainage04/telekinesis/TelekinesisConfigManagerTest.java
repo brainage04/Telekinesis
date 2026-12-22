@@ -46,7 +46,8 @@ class TelekinesisConfigManagerTest {
         final Path config = this.directory.resolve("telekinesis.json");
         Files.writeString(config, "{\"enabled\":false}");
         TelekinesisConfigManager.initialize(this.directory);
-        for (String unreadable : new String[] {"{broken", "null", ""}) {
+        for (String unreadable :
+                new String[] {"{broken", "null", "", "[]", "{\"enabled\":\"yes\"}"}) {
             Files.writeString(config, unreadable);
             assertFalse(TelekinesisConfigManager.reload());
             assertFalse(TelekinesisConfigManager.config().enabled());
