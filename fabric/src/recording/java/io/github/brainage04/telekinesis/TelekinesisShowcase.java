@@ -220,20 +220,20 @@ public final class TelekinesisShowcase {
                         });
         context.runOnClient(
                 client -> {
+                    // film-setting: the stages are filmed out to the horizon
                     client.options.renderDistance().set(RENDER_DISTANCE);
                     // The server only sends chunks out to the render distance the client last told
                     // it.
                     client.options.broadcastOptions();
+                    // film-setting: fewer particles keep the drops in view
                     client.options.particles().set(ParticleStatus.DECREASED);
-                    // A section that has just been built would fade in over a second; the film
-                    // never shows that.
+                    // film-setting: a section that was just built must not fade in on film
                     client.options.chunkSectionFadeInTime().set(0.0D);
-                    // Without occlusion culling every section in range is drawn, so none blinks out
-                    // when the player moves.
+                    // film-setting: no section may blink out when the player moves
                     client.smartCull = false;
-                    // A new item in the hand shows its name for a while; the shortest setting has
-                    // it gone before each stage.
+                    // film-setting: a new item's name must be gone before each stage
                     client.options.notificationDisplayTime().set(0.5D);
+                    // film-setting: the film is in first person
                     client.options.setCameraType(CameraType.FIRST_PERSON);
                 });
         try {
@@ -259,7 +259,9 @@ public final class TelekinesisShowcase {
                     minecraftServer -> TelekinesisConfigManager.setEnabled(previousTelekinesis));
             context.runOnClient(
                     client -> {
+                        // film-setting: puts the first-person view back after the film
                         client.options.setCameraType(CameraType.FIRST_PERSON);
+                        // film-setting: puts the normal view back after the film
                         client.options.fov().set(NORMAL_FOV);
                     });
         }
@@ -1183,6 +1185,7 @@ public final class TelekinesisShowcase {
                 LOAD_TIMEOUT_TICKS);
         context.runOnClient(
                 client -> {
+                    // film-setting: the blast stage zooms in on the block that explodes
                     client.options.fov().set(BLAST_FOV);
                     client.gui.hud.getChat().clearMessages(false);
                 });
@@ -1262,6 +1265,7 @@ public final class TelekinesisShowcase {
                 LOAD_TIMEOUT_TICKS);
         context.runOnClient(
                 client -> {
+                    // film-setting: the stage picks its own field of view
                     client.options.fov().set(fov);
                     client.gui.hud.getChat().clearMessages(false);
                     // The server does not send the selected slot; the stage's tool is in slot 0.
@@ -1457,7 +1461,9 @@ public final class TelekinesisShowcase {
         command(server, "gamerule advance_time false");
         command(server, "gamerule advance_weather false");
         command(server, "gamerule spawn_mobs false");
+        // film-setting: every stage is filmed in clear weather
         command(server, "weather clear");
+        // film-setting: every stage is filmed at noon
         command(server, "time set noon");
     }
 
