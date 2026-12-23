@@ -16,6 +16,7 @@ import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.server.permissions.LevelBasedPermissionSet;
 import net.minecraft.server.permissions.PermissionSet;
 
 public final class TelekinesisSettingsGameTests {
@@ -86,6 +87,10 @@ public final class TelekinesisSettingsGameTests {
             expect(fixture, source, "config enabled toggle", now + "disabled.");
             expect(fixture, source, "config enabled enable", now + "enabled.");
             expect(fixture, source, "config status", "Server-wide Telekinesis is enabled.");
+            // A command block has the game master level.
+            expectRejected(
+                    source.withPermission(LevelBasedPermissionSet.GAMEMASTER),
+                    "config enabled disable");
 
             final CommandSourceStack console =
                     helper.getLevel().getServer().createCommandSourceStack().withSuppressedOutput();
