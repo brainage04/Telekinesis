@@ -10,7 +10,7 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 
 /** Only a client has a single-player world with an owner. */
-@SuppressWarnings("UnstableApiUsage")
+@SuppressWarnings("UnstableApiUsage") // Fabric marks its client GameTest API experimental
 public final class TelekinesisConfigAccessGameTest implements FabricClientGameTest {
     @Override
     public void runTest(final ClientGameTestContext context) {
