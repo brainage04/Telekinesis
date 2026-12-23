@@ -15,6 +15,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import net.minecraft.commands.CommandSource;
 import net.minecraft.commands.CommandSourceStack;
+import net.minecraft.commands.Commands;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.MinecraftServer;
@@ -134,6 +135,8 @@ public final class TelekinesisSettingsGameTests {
             expectRejected(block.withEntity(player), command);
             expectRejected(FunctionCommand.modifySenderForExecution(operator), command);
             expectRejected(server.getFunctions().getGameLoopSender(), command);
+            expectRejected(
+                    Commands.createCompilationContext(LevelBasedPermissionSet.OWNER), command);
         }
         helper.succeed();
     }
