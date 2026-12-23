@@ -135,8 +135,16 @@ public final class TelekinesisSettingsGameTests {
             expectRejected(block.withEntity(player), command);
             expectRejected(FunctionCommand.modifySenderForExecution(operator), command);
             expectRejected(server.getFunctions().getGameLoopSender(), command);
-            expectRejected(
-                    Commands.createCompilationContext(LevelBasedPermissionSet.OWNER), command);
+            check(
+                    server.getCommands()
+                            .getDispatcher()
+                            .parse(
+                                    "telekinesis " + command,
+                                    Commands.createCompilationContext(
+                                            LevelBasedPermissionSet.OWNER))
+                            .getReader()
+                            .canRead(),
+                    "A function must not compile the command at level 4 either");
         }
         helper.succeed();
     }
