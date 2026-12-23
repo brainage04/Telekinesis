@@ -53,6 +53,7 @@ public final class TelekinesisGallery implements FabricClientGameTest {
 
     @Override
     public void runTest(final ClientGameTestContext context) {
+        // film-setting: no hostile mob walks into a picture
         NaturalGallery.run(context, Difficulty.PEACEFUL, _ -> CHEST_SITE, this::takePictures);
     }
 
@@ -107,6 +108,7 @@ public final class TelekinesisGallery implements FabricClientGameTest {
                     kit(held).equip(viewer);
                     site.place(viewer);
                 });
+        // film-setting: the pictures show what the player sees
         this.gallery.look(site, CameraType.FIRST_PERSON);
         this.gallery.settle();
         this.gallery.context().waitTicks(ITEM_NAME_TICKS);
