@@ -3,6 +3,7 @@ package io.github.brainage04.telekinesis.neoforge;
 import io.github.brainage04.brainagelib.gametest.GameTestPlayer;
 import io.github.brainage04.telekinesis.Telekinesis;
 import io.github.brainage04.telekinesis.TelekinesisDropGameTests;
+import io.github.brainage04.telekinesis.gametest.ServerGameTest;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.world.entity.LivingEntity;
@@ -35,6 +36,7 @@ public final class NeoForgeLivingDropsGameTests {
         }
     }
 
+    @ServerGameTest
     public static void livingDropsEventItemGoesToKillerOnce(final GameTestHelper helper) {
         try (GameTestPlayer killer =
                 TelekinesisDropGameTests.enabledPlayer(

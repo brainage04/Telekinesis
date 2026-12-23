@@ -7,6 +7,7 @@ import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import io.github.brainage04.brainagelib.gametest.GameTestPlayer;
 import io.github.brainage04.brainagelib.platform.IServerPlatform;
 import io.github.brainage04.telekinesis.config.TelekinesisConfigManager;
+import io.github.brainage04.telekinesis.gametest.ServerGameTest;
 import io.github.brainage04.telekinesis.player.TelekinesisPlayerSettings;
 import java.io.IOException;
 import java.io.UncheckedIOException;
@@ -24,6 +25,7 @@ public final class TelekinesisSettingsGameTests {
 
     private TelekinesisSettingsGameTests() {}
 
+    @ServerGameTest
     public static void personalCommandsChangeOnlyThePlayersPreference(final GameTestHelper helper) {
         try (GameTestPlayer fixture = enabledPlayer(helper, "TkCommands", PLAYER_POS)) {
             final ServerPlayer player = fixture.player();
@@ -59,6 +61,7 @@ public final class TelekinesisSettingsGameTests {
         helper.succeed();
     }
 
+    @ServerGameTest
     public static void operatorCommandsChangeAndReloadTheServerSetting(
             final GameTestHelper helper) {
         try (GameTestPlayer fixture = enabledPlayer(helper, "TkOperator", PLAYER_POS)) {
@@ -108,6 +111,7 @@ public final class TelekinesisSettingsGameTests {
 
     /// The first document is the format of the released versions, so their players keep their
     /// preferences.
+    @ServerGameTest
     public static void preferencesSurviveRestartsAndUnreadableEdits(final GameTestHelper helper) {
         try {
             restartAndEditPreferences(helper);

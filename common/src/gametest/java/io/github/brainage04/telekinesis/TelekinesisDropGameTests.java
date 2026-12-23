@@ -3,6 +3,7 @@ package io.github.brainage04.telekinesis;
 import io.github.brainage04.brainagelib.drops.DropCapture;
 import io.github.brainage04.brainagelib.gametest.GameTestPlayer;
 import io.github.brainage04.telekinesis.config.TelekinesisConfigManager;
+import io.github.brainage04.telekinesis.gametest.ServerGameTest;
 import io.github.brainage04.telekinesis.player.TelekinesisPlayerSettings;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -47,6 +48,7 @@ public final class TelekinesisDropGameTests {
 
     private TelekinesisDropGameTests() {}
 
+    @ServerGameTest
     public static void blockDropsAndExperienceGoToTheBreaker(final GameTestHelper helper) {
         try (GameTestPlayer fixture = enabledPlayer(helper, "TkMiner", PLAYER_POS)) {
             final ServerPlayer player = fixture.player();
@@ -73,6 +75,7 @@ public final class TelekinesisDropGameTests {
         helper.succeed();
     }
 
+    @ServerGameTest
     public static void overflowLandsAtTheBreakersFeet(final GameTestHelper helper) {
         try (GameTestPlayer fixture = enabledPlayer(helper, "TkOverflow", PLAYER_POS)) {
             final ServerPlayer player = fixture.player();
@@ -101,6 +104,7 @@ public final class TelekinesisDropGameTests {
         helper.succeed();
     }
 
+    @ServerGameTest
     public static void eitherSettingOffLeavesDropsInTheWorld(final GameTestHelper helper) {
         for (boolean serverWide : new boolean[] {true, false}) {
             try (GameTestPlayer fixture = enabledPlayer(helper, "TkOff", PLAYER_POS)) {
@@ -122,6 +126,7 @@ public final class TelekinesisDropGameTests {
         helper.succeed();
     }
 
+    @ServerGameTest
     public static void killLootAndExperienceGoToTheKiller(final GameTestHelper helper) {
         try (GameTestPlayer killer = enabledPlayer(helper, "TkKiller", PLAYER_POS);
                 GameTestPlayer nearer = enabledPlayer(helper, "TkNearer", TARGET_POS.east())) {
@@ -137,6 +142,7 @@ public final class TelekinesisDropGameTests {
         helper.succeed();
     }
 
+    @ServerGameTest
     public static void nestedDropsAndLaterDropsAreKeptApart(final GameTestHelper helper) {
         try (GameTestPlayer outer = enabledPlayer(helper, "TkOuter", PLAYER_POS);
                 GameTestPlayer inner = enabledPlayer(helper, "TkInner", PLAYER_POS.south());
@@ -173,6 +179,7 @@ public final class TelekinesisDropGameTests {
 
     /// A dead player still resolves as the TNT's owner until they respawn, and the corpse's
     /// inventory is discarded at respawn, so the chest's contents must stay in the world.
+    @ServerGameTest(padding = 16)
     public static void tntPaysOnlyALivingOwner(final GameTestHelper helper) {
         for (EnumTntOwner owner : EnumTntOwner.values()) {
             try (GameTestPlayer fixture = enabledPlayer(helper, "TkTnt", FAR_POS)) {
@@ -203,6 +210,7 @@ public final class TelekinesisDropGameTests {
     }
 
     /// The game names no cause for this explosion, so the nearer player must not be taken for it.
+    @ServerGameTest(padding = 16)
     public static void anchorBlastPaysThePlayerWhoUsedIt(final GameTestHelper helper) {
         try (GameTestPlayer user = enabledPlayer(helper, "TkAnchorUser", PLAYER_POS);
                 GameTestPlayer nearer =
@@ -234,6 +242,7 @@ public final class TelekinesisDropGameTests {
 
     /// The dragon releases 500 experience (no previous dragon fight) between death ticks 155 and
     /// 200, after the 100-tick kill credit has expired.
+    @ServerGameTest(maxTicks = 300, padding = 16)
     public static void dragonExperienceGoesToTheKiller(final GameTestHelper helper) {
         final GameTestPlayer fixture = enabledPlayer(helper, "TkDragon", FAR_POS);
         final EnderDragon dragon = helper.spawn(EntityTypes.ENDER_DRAGON, TARGET_POS);
@@ -253,6 +262,7 @@ public final class TelekinesisDropGameTests {
                 .thenSucceed();
     }
 
+    @ServerGameTest
     public static void leavesPayTheLastPlayerToCutTheTree(final GameTestHelper helper) {
         for (boolean lastEnabled : new boolean[] {true, false}) {
             try (GameTestPlayer first = enabledPlayer(helper, "TkFirstCut", PLAYER_POS);

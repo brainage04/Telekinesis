@@ -190,52 +190,53 @@ public final class TelekinesisShowcase {
 
     private void film() {
         ClientGameTestStages.allowSettingForTake(
-                context, "renderDistance", "the stages are filmed out to the horizon");
+                this.context, "renderDistance", "the stages are filmed out to the horizon");
         ClientGameTestStages.allowSettingForTake(
-                context, "particles", "fewer particles keep the drops in view");
+                this.context, "particles", "fewer particles keep the drops in view");
         ClientGameTestStages.allowSettingForTake(
-                context, "fov", "the blast stages zoom in on the block that explodes");
+                this.context, "fov", "the blast stages zoom in on the block that explodes");
         final boolean previousTelekinesis =
-                server.computeOnServer(
+                this.server.computeOnServer(
                         minecraftServer -> {
                             final boolean enabled = TelekinesisConfigManager.config().enabled();
                             TelekinesisConfigManager.setEnabled(true);
                             TelekinesisPlayerSettings.setEnabled(player(minecraftServer), true);
                             return enabled;
                         });
-        ClientGameTestScenes.drawWholeScene(context, RENDER_DISTANCE);
-        context.runOnClient(
+        ClientGameTestScenes.drawWholeScene(this.context, RENDER_DISTANCE);
+        this.context.runOnClient(
                 client -> {
                     client.options.particles().set(ParticleStatus.DECREASED);
+                    // film-setting: the stages are seen through the player's eyes
                     client.options.setCameraType(CameraType.FIRST_PERSON);
                 });
         try {
-            mining();
-            chest();
-            tree();
-            mobKill();
-            creditedKill();
-            uncreditedKill();
-            itemFrame();
-            armourStand();
-            painting();
-            cushion();
-            chestBoat();
-            chestMinecart();
-            tnt();
-            respawnAnchor();
-            fullInventory();
-            turnedOff();
-            netherBed();
+            this.mining();
+            this.chest();
+            this.tree();
+            this.mobKill();
+            this.creditedKill();
+            this.uncreditedKill();
+            this.itemFrame();
+            this.armourStand();
+            this.painting();
+            this.cushion();
+            this.chestBoat();
+            this.chestMinecart();
+            this.tnt();
+            this.respawnAnchor();
+            this.fullInventory();
+            this.turnedOff();
+            this.netherBed();
         } finally {
-            server.runOnServer(_ -> TelekinesisConfigManager.setEnabled(previousTelekinesis));
-            context.runOnClient(client -> client.options.fov().set(NORMAL_FOV));
+            this.server.runOnServer(_ -> TelekinesisConfigManager.setEnabled(previousTelekinesis));
+            this.context.runOnClient(client -> client.options.fov().set(NORMAL_FOV));
         }
     }
 
     private void mining() {
         final BlockPos ore = new BlockPos(MINING_X, STAND_Y, 2);
-        prepare(
+        this.prepare(
                 MINING_X,
                 NEAR_Z,
                 Vec3.atCenterOf(ore),
@@ -246,11 +247,11 @@ public final class TelekinesisShowcase {
                     ClientGameTestScenes.enchant(level, pickaxe, Enchantments.FORTUNE, 3);
                     player.getInventory().setItem(0, pickaxe);
                 });
-        stage(
+        this.stage(
                 "mining",
                 () -> {
-                    mine(ore);
-                    check(
+                    this.mine(ore);
+                    this.check(
                             player -> {
                                 require(
                                         count(player, Items.DIAMOND) >= 1,
@@ -270,7 +271,7 @@ public final class TelekinesisShowcase {
                         new ItemStack(Items.IRON_INGOT, 16),
                         new ItemStack(Items.GOLD_INGOT, 5),
                         new ItemStack(Items.GOLDEN_APPLE, 1));
-        prepare(
+        this.prepare(
                 CHEST_X,
                 NEAR_Z,
                 Vec3.atCenterOf(chest),
@@ -288,11 +289,11 @@ public final class TelekinesisShowcase {
                     }
                     player.getInventory().setItem(0, efficient(level, Items.DIAMOND_AXE));
                 });
-        stage(
+        this.stage(
                 "chest",
                 () -> {
-                    mine(chest);
-                    check(
+                    this.mine(chest);
+                    this.check(
                             player -> {
                                 requireCount(player, Items.CHEST, 1);
                                 for (ItemStack stack : contents) {
@@ -304,24 +305,24 @@ public final class TelekinesisShowcase {
     }
 
     private void tree() {
-        final List<BlockPos> logs = server.computeOnServer(TelekinesisShowcase::oakLogs);
+        final List<BlockPos> logs = this.server.computeOnServer(TelekinesisShowcase::oakLogs);
         require(
                 logs.size() >= MIN_TREE_LOGS && logs.size() <= MAX_TREE_LOGS,
                 "The oak must be tall enough to show and short enough to reach, got " + logs);
-        prepare(
+        this.prepare(
                 TREE_X,
                 TREE_START_Z,
                 Vec3.atCenterOf(logs.getFirst()),
                 player ->
                         player.getInventory()
                                 .setItem(0, efficient(player.level(), Items.DIAMOND_AXE)));
-        stage(
+        this.stage(
                 "tree",
                 () -> {
-                    fellTree(logs);
-                    ClientGameTestPlayerActions.lookStraightUp(context);
-                    decayLeaves();
-                    check(
+                    this.fellTree(logs);
+                    ClientGameTestPlayerActions.lookStraightUp(this.context);
+                    this.decayLeaves();
+                    this.check(
                             player -> {
                                 requireCount(player, Items.OAK_LOG, logs.size());
                                 require(
@@ -347,59 +348,60 @@ public final class TelekinesisShowcase {
 
     private void decayLeaves() {
         final AABB canopy = new AABB(TREE_X - 4, STAND_Y, -4, TREE_X + 5, STAND_Y + 10, 5);
-        server.runOnServer(
+        this.server.runOnServer(
                 minecraftServer ->
                         runCommand(
                                 minecraftServer,
                                 "gamerule random_tick_speed " + LEAF_DECAY_TICK_SPEED));
         try {
-            context.waitFor(
+            this.context.waitFor(
                     client ->
                             client.level
                                     .getBlockStates(canopy)
                                     .noneMatch(state -> state.is(Blocks.OAK_LEAVES)),
                     BREAK_TIMEOUT_TICKS);
         } finally {
-            server.runOnServer(
+            this.server.runOnServer(
                     minecraftServer -> runCommand(minecraftServer, "gamerule random_tick_speed 3"));
         }
     }
 
     /** Holds the attack key through the whole felling, so the swing never stops between logs. */
     private void fellTree(final List<BlockPos> logs) {
-        ClientGameTestPlayerActions.requireLookingAtBlock(context, logs.getFirst());
-        context.getInput().holdKey(options -> options.keyAttack);
+        ClientGameTestPlayerActions.requireLookingAtBlock(this.context, logs.getFirst());
+        this.context.getInput().holdKey(options -> options.keyAttack);
         try {
             for (int index = 0; index < logs.size(); index++) {
                 final BlockPos log = logs.get(index);
                 final boolean walkingIn = index == LOG_BROKEN_WHILE_WALKING_IN;
                 if (walkingIn) {
-                    context.getInput().holdKey(options -> options.keyUp);
+                    this.context.getInput().holdKey(options -> options.keyUp);
                 }
-                ClientGameTestPlayerActions.lookAtBlock(context, log);
-                // No crosshair check: the axe can break the log while the view still turns to it. The wait
+                ClientGameTestPlayerActions.lookAtBlock(this.context, log);
+                // No crosshair check: the axe can break the log while the view still turns to it.
+                // The wait
                 // below fails when the log does not break.
                 if (walkingIn) {
-                    context.waitFor(
+                    this.context.waitFor(
                             client -> client.player.position().z() <= TRUNK_STAND_Z,
                             ACTION_TIMEOUT_TICKS);
                 }
-                context.waitFor(
+                this.context.waitFor(
                         client -> client.level.getBlockState(log).isAir(), BREAK_TIMEOUT_TICKS);
                 if (walkingIn) {
-                    context.getInput().releaseKey(options -> options.keyUp);
+                    this.context.getInput().releaseKey(options -> options.keyUp);
                 }
             }
         } finally {
-            context.getInput().releaseKey(options -> options.keyUp);
-            context.getInput().releaseKey(options -> options.keyAttack);
+            this.context.getInput().releaseKey(options -> options.keyUp);
+            this.context.getInput().releaseKey(options -> options.keyAttack);
         }
     }
 
     private void mobKill() {
         final Vec3 huskAt = new Vec3(MOB_X + 0.5D, STAND_Y, 2.5D);
         final int[] husk = new int[1];
-        prepare(
+        this.prepare(
                 MOB_X,
                 NEAR_Z,
                 huskAt.add(0.0D, 1.1D, 0.0D),
@@ -407,13 +409,13 @@ public final class TelekinesisShowcase {
                     husk[0] = spawnHusk(player.level(), huskAt, Items.IRON_SWORD, 1.0F);
                     player.getInventory().setItem(0, new ItemStack(Items.DIAMOND_SWORD));
                 });
-        waitForEntity(husk[0]);
-        stage(
+        this.waitForEntity(husk[0]);
+        this.stage(
                 "mob",
                 () -> {
-                    ClientGameTestPlayerActions.attackEntity(context, husk[0]);
-                    waitForHuskDeath(MOB_X, ACTION_TIMEOUT_TICKS);
-                    check(
+                    ClientGameTestPlayerActions.attackEntity(this.context, husk[0]);
+                    this.waitForHuskDeath(MOB_X, ACTION_TIMEOUT_TICKS);
+                    this.check(
                             player -> {
                                 requireCount(player, Items.IRON_SWORD, 1);
                                 requireExperience(player);
@@ -427,7 +429,7 @@ public final class TelekinesisShowcase {
         final BlockPos pool = new BlockPos(CREDITED_X, STAND_Y, 2);
         final Vec3 huskAt = new Vec3(CREDITED_X + 0.5D, STAND_Y, 2.5D);
         final int[] husk = new int[1];
-        prepare(
+        this.prepare(
                 CREDITED_X,
                 NEAR_Z,
                 huskAt.add(0.0D, 1.1D, 0.0D),
@@ -442,13 +444,13 @@ public final class TelekinesisShowcase {
                     husk[0] = spawnHusk(level, huskAt, Items.DIAMOND_SWORD, 44.0F);
                     player.getInventory().setItem(0, new ItemStack(Items.DIAMOND_SWORD));
                 });
-        waitForEntity(husk[0]);
-        stage(
+        this.waitForEntity(husk[0]);
+        this.stage(
                 "credited_kill",
                 () -> {
-                    ClientGameTestPlayerActions.attackEntity(context, husk[0]);
-                    waitForHuskDeath(CREDITED_X, BREAK_TIMEOUT_TICKS);
-                    check(
+                    ClientGameTestPlayerActions.attackEntity(this.context, husk[0]);
+                    this.waitForHuskDeath(CREDITED_X, BREAK_TIMEOUT_TICKS);
+                    this.check(
                             player -> {
                                 requireCount(player, Items.DIAMOND_SWORD, 2);
                                 requireExperience(player);
@@ -463,7 +465,7 @@ public final class TelekinesisShowcase {
         final Vec3 huskAt = new Vec3(GOLEM_X - 1.0D, STAND_Y, 2.0D);
         final Vec3 golemAt = new Vec3(GOLEM_X + 2.0D, STAND_Y, 1.5D);
         final int[] mobs = new int[2];
-        prepare(
+        this.prepare(
                 GOLEM_X,
                 FAR_Z,
                 huskAt.add(0.0D, 1.0D, 0.0D),
@@ -476,15 +478,15 @@ public final class TelekinesisShowcase {
                     golem.setPersistenceRequired();
                     mobs[1] = spawn(level, golem);
                 });
-        waitForEntity(mobs[0]);
-        waitForEntity(mobs[1]);
-        stage(
+        this.waitForEntity(mobs[0]);
+        this.waitForEntity(mobs[1]);
+        this.stage(
                 "uncredited_kill",
                 () -> {
-                    waitForHuskDeath(GOLEM_X, ACTION_TIMEOUT_TICKS);
-                    context.waitTicks(PICKUP_DELAY_TICKS);
-                    waitForDrops(GOLEM_X, Items.DIAMOND_SWORD);
-                    check(
+                    this.waitForHuskDeath(GOLEM_X, ACTION_TIMEOUT_TICKS);
+                    this.context.waitTicks(PICKUP_DELAY_TICKS);
+                    this.waitForDrops(GOLEM_X, Items.DIAMOND_SWORD);
+                    this.check(
                             player -> {
                                 requireCount(player, Items.DIAMOND_SWORD, 0);
                                 require(
@@ -496,7 +498,7 @@ public final class TelekinesisShowcase {
 
     private void itemFrame() {
         final BlockPos wall = new BlockPos(FRAME_X, STAND_Y + 1, WALL_Z);
-        breakEntity(
+        this.breakEntity(
                 "item_frame",
                 FRAME_X,
                 hangingLook(wall),
@@ -512,14 +514,13 @@ public final class TelekinesisShowcase {
 
     private void armourStand() {
         final Vec3 standAt = new Vec3(STAND_X + 0.5D, STAND_Y, 2.5D);
-        breakEntity(
+        this.breakEntity(
                 "armour_stand",
                 STAND_X,
                 standAt.add(0.0D, 1.0D, 0.0D),
                 Items.IRON_SWORD,
                 level -> {
-                    final ArmorStand stand =
-                            new ArmorStand(level, standAt.x, standAt.y, standAt.z);
+                    final ArmorStand stand = new ArmorStand(level, standAt.x, standAt.y, standAt.z);
                     stand.setItemSlot(EquipmentSlot.HEAD, new ItemStack(Items.IRON_HELMET));
                     stand.setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(Items.DIAMOND_SWORD));
                     return stand;
@@ -530,7 +531,7 @@ public final class TelekinesisShowcase {
 
     private void painting() {
         final BlockPos wall = new BlockPos(PAINTING_X, STAND_Y + 1, WALL_Z);
-        breakEntity(
+        this.breakEntity(
                 "painting",
                 PAINTING_X,
                 hangingLook(wall),
@@ -550,7 +551,7 @@ public final class TelekinesisShowcase {
 
     private void cushion() {
         final Vec3 cushionAt = new Vec3(CUSHION_X + 0.5D, STAND_Y, 2.5D);
-        breakEntity(
+        this.breakEntity(
                 "cushion",
                 CUSHION_X,
                 cushionAt.add(0.0D, 0.25D, 0.0D),
@@ -565,7 +566,7 @@ public final class TelekinesisShowcase {
 
     private void chestBoat() {
         final Vec3 boatAt = new Vec3(BOAT_X + 0.5D, STAND_Y, 2.5D);
-        breakEntity(
+        this.breakEntity(
                 "chest_boat",
                 BOAT_X,
                 boatAt.add(0.0D, 0.3D, 0.0D),
@@ -580,7 +581,7 @@ public final class TelekinesisShowcase {
 
     private void chestMinecart() {
         final Vec3 cartAt = new Vec3(CART_X + 0.5D, STAND_Y, 2.5D);
-        breakEntity(
+        this.breakEntity(
                 "chest_cart",
                 CART_X,
                 cartAt.add(0.0D, 0.35D, 0.0D),
@@ -600,8 +601,14 @@ public final class TelekinesisShowcase {
             final Item weapon,
             final Function<ServerLevel, Entity> build,
             final Map<Item, Integer> drops) {
-        breakEntity(
-                id, siteX, look, weapon, build, entityId -> punchUntilGone(look, entityId), drops);
+        this.breakEntity(
+                id,
+                siteX,
+                look,
+                weapon,
+                build,
+                entityId -> this.punchUntilGone(look, entityId),
+                drops);
     }
 
     private void breakEntity(
@@ -613,7 +620,7 @@ public final class TelekinesisShowcase {
             final IntConsumer hit,
             final Map<Item, Integer> drops) {
         final int[] target = new int[1];
-        prepare(
+        this.prepare(
                 siteX,
                 NEAR_Z,
                 look,
@@ -621,12 +628,12 @@ public final class TelekinesisShowcase {
                     target[0] = spawn(player.level(), build.apply(player.level()));
                     player.getInventory().setItem(0, new ItemStack(weapon));
                 });
-        waitForEntity(target[0]);
-        stage(
+        this.waitForEntity(target[0]);
+        this.stage(
                 id,
                 () -> {
                     hit.accept(target[0]);
-                    check(
+                    this.check(
                             player -> {
                                 drops.forEach((item, amount) -> requireCount(player, item, amount));
                                 requireNoDrops(player.level(), siteBox(siteX));
@@ -638,7 +645,7 @@ public final class TelekinesisShowcase {
         final BlockPos tnt = new BlockPos(TNT_X, STAND_Y, -6);
         final BlockPos chest = tnt.east();
         final Vec3 tntAt = Vec3.atCenterOf(tnt);
-        prepare(
+        this.prepare(
                 TNT_X,
                 tnt.getZ() + TNT_LIGHT_DISTANCE,
                 BLAST_FOV,
@@ -648,11 +655,11 @@ public final class TelekinesisShowcase {
                     emeraldChest(player.level(), chest);
                     player.getInventory().setItem(0, new ItemStack(Items.FLINT_AND_STEEL));
                 });
-        stage(
+        this.stage(
                 "tnt",
                 () -> {
-                    ClientGameTestPlayerActions.useOnBlock(context, tnt);
-                    waitForServer(
+                    ClientGameTestPlayerActions.useOnBlock(this.context, tnt);
+                    this.waitForServer(
                             "the player's flint and steel primes the TNT",
                             minecraftServer -> {
                                 final List<PrimedTnt> primed = primedTnt(minecraftServer);
@@ -663,13 +670,14 @@ public final class TelekinesisShowcase {
                                                                 entity.getFuse(), TNT_FUSE_TICKS)));
                                 return !primed.isEmpty();
                             });
-                    ClientGameTestPlayerActions.walkAwayFrom(context, tntAt, TNT_SAFE_DISTANCE);
-                    waitForServer(
+                    ClientGameTestPlayerActions.walkAwayFrom(
+                            this.context, tntAt, TNT_SAFE_DISTANCE);
+                    this.waitForServer(
                             "the blast destroys the chest and no TNT is left",
                             minecraftServer ->
                                     minecraftServer.overworld().getBlockState(chest).isAir()
                                             && primedTnt(minecraftServer).isEmpty());
-                    check(player -> requireChestDrops(player, siteBox(TNT_X)));
+                    this.check(player -> requireChestDrops(player, siteBox(TNT_X)));
                 });
     }
 
@@ -680,7 +688,7 @@ public final class TelekinesisShowcase {
     private void respawnAnchor() {
         final BlockPos anchor = new BlockPos(ANCHOR_X, STAND_Y, -6);
         final BlockPos chest = anchor.east(2);
-        prepare(
+        this.prepare(
                 ANCHOR_X,
                 BLAST_STAND_Z,
                 BLAST_FOV,
@@ -695,13 +703,15 @@ public final class TelekinesisShowcase {
                     emeraldChest(player.level(), chest);
                     resistBlast(player);
                 });
-        emptyHand();
-        stage("respawn_anchor", () -> blowUp(Level.OVERWORLD, anchor, chest, siteBox(ANCHOR_X)));
+        this.emptyHand();
+        this.stage(
+                "respawn_anchor",
+                () -> this.blowUp(Level.OVERWORLD, anchor, chest, siteBox(ANCHOR_X)));
     }
 
     private void fullInventory() {
         final BlockPos ore = new BlockPos(FULL_X, STAND_Y, 2);
-        prepare(
+        this.prepare(
                 FULL_X,
                 NEAR_Z,
                 Vec3.atCenterOf(ore),
@@ -713,12 +723,12 @@ public final class TelekinesisShowcase {
                         player.getInventory().setItem(slot, new ItemStack(Items.COBBLESTONE, 64));
                     }
                 });
-        stage(
+        this.stage(
                 "full_inventory",
                 () -> {
-                    mine(ore);
-                    waitForDrops(FULL_X, Items.DIAMOND);
-                    check(
+                    this.mine(ore);
+                    this.waitForDrops(FULL_X, Items.DIAMOND);
+                    this.check(
                             player -> {
                                 final List<ItemEntity> items =
                                         droppedItems(player.level(), siteBox(FULL_X));
@@ -732,8 +742,8 @@ public final class TelekinesisShowcase {
                                                 + " feet: "
                                                 + items);
                             });
-                    ClientGameTestWaits.holdFor(context, BEFORE_MILLIS);
-                    context.getInput().holdKeyFor(options -> options.keyDown, STEP_BACK_TICKS);
+                    ClientGameTestWaits.holdFor(this.context, BEFORE_MILLIS);
+                    this.context.getInput().holdKeyFor(options -> options.keyDown, STEP_BACK_TICKS);
                 });
     }
 
@@ -743,7 +753,7 @@ public final class TelekinesisShowcase {
         final BlockPos chest = new BlockPos(OFF_X + 3, STAND_Y, 2);
         final Vec3 huskAt = new Vec3(OFF_X - 1.5D, STAND_Y, 2.5D);
         final int[] husk = new int[1];
-        prepare(
+        this.prepare(
                 OFF_X,
                 NEAR_Z,
                 huskAt.add(0.0D, 1.1D, 0.0D),
@@ -752,36 +762,37 @@ public final class TelekinesisShowcase {
                     husk[0] = spawnHusk(player.level(), huskAt, Items.IRON_SWORD, 1.0F);
                     player.getInventory().setItem(0, efficient(player.level(), Items.DIAMOND_AXE));
                 });
-        stage(
+        this.stage(
                 "off",
                 () -> {
-                    setTelekinesis(false);
-                    ClientGameTestWaits.holdFor(context, BEFORE_MILLIS);
-                    ClientGameTestPlayerActions.attackEntity(context, husk[0]);
-                    waitForHuskDeath(OFF_X, ACTION_TIMEOUT_TICKS);
-                    mine(chest);
+                    this.setTelekinesis(false);
+                    ClientGameTestWaits.holdFor(this.context, BEFORE_MILLIS);
+                    ClientGameTestPlayerActions.attackEntity(this.context, husk[0]);
+                    this.waitForHuskDeath(OFF_X, ACTION_TIMEOUT_TICKS);
+                    this.mine(chest);
                     ClientGameTestPlayerActions.lookLevel(
-                            context, new Vec3(OFF_X + 0.5D, STAND_Y, -10.0D));
-                    context.getInput()
+                            this.context, new Vec3(OFF_X + 0.5D, STAND_Y, -10.0D));
+                    this.context
+                            .getInput()
                             .holdKeyFor(options -> options.keyDown, BOTH_DROPS_STEP_BACK_TICKS);
                     ClientGameTestPlayerActions.lookAt(
-                            context, new Vec3(OFF_X + 1.0D, STAND_Y + 0.5D, 2.5D));
-                    context.waitTicks(PICKUP_DELAY_TICKS);
-                    waitForDrops(OFF_X, Items.CHEST, Items.EMERALD, Items.IRON_SWORD);
-                    check(
+                            this.context, new Vec3(OFF_X + 1.0D, STAND_Y + 0.5D, 2.5D));
+                    this.context.waitTicks(PICKUP_DELAY_TICKS);
+                    this.waitForDrops(OFF_X, Items.CHEST, Items.EMERALD, Items.IRON_SWORD);
+                    this.check(
                             player -> {
                                 requireCount(player, Items.CHEST, 0);
                                 requireCount(player, Items.EMERALD, 0);
                                 requireCount(player, Items.IRON_SWORD, 0);
                             });
                 });
-        setTelekinesis(true);
+        this.setTelekinesis(true);
     }
 
     private void setTelekinesis(final boolean enabled) {
         final String command = "telekinesis " + (enabled ? "enable" : "disable");
-        context.runOnClient(client -> client.player.connection.sendCommand(command));
-        waitForServer(
+        this.context.runOnClient(client -> client.player.connection.sendCommand(command));
+        this.waitForServer(
                 "/" + command + " changes the player's setting",
                 minecraftServer ->
                         TelekinesisPlayerSettings.isEffective(player(minecraftServer)) == enabled);
@@ -790,20 +801,24 @@ public final class TelekinesisShowcase {
     private void netherBed() {
         final BlockPos chest = NETHER_BED_FOOT.north().east(2);
         final Vec3 stand = new Vec3(0.5D, NETHER_FLOOR_Y + 1.0D, BLAST_STAND_Z);
-        check(
+        this.check(
                 player -> {
                     ClientGameTestScenes.resetPlayer(player);
                     resistBlast(player);
                     ClientGameTestScenes.teleport(
-                            player, player.level().getServer().getLevel(Level.NETHER), stand, NORTH, 0.0F);
+                            player,
+                            player.level().getServer().getLevel(Level.NETHER),
+                            stand,
+                            NORTH,
+                            0.0F);
                 });
-        openStage(Level.NETHER, stand, BLAST_FOV);
-        emptyHand();
-        ClientGameTestPlayerActions.lookAtBlock(context, NETHER_BED_FOOT);
-        stage(
+        this.openStage(Level.NETHER, stand, BLAST_FOV);
+        this.emptyHand();
+        ClientGameTestPlayerActions.lookAtBlock(this.context, NETHER_BED_FOOT);
+        this.stage(
                 "nether_bed",
                 () ->
-                        blowUp(
+                        this.blowUp(
                                 Level.NETHER,
                                 NETHER_BED_FOOT,
                                 chest,
@@ -815,12 +830,12 @@ public final class TelekinesisShowcase {
             final BlockPos target,
             final BlockPos chest,
             final AABB box) {
-        ClientGameTestPlayerActions.useOnBlock(context, target);
-        waitForServer(
+        ClientGameTestPlayerActions.useOnBlock(this.context, target);
+        this.waitForServer(
                 "the blast destroys the chest",
                 minecraftServer ->
                         minecraftServer.getLevel(dimension).getBlockState(chest).isAir());
-        check(player -> requireChestDrops(player, box));
+        this.check(player -> requireChestDrops(player, box));
     }
 
     private void prepare(
@@ -828,7 +843,7 @@ public final class TelekinesisShowcase {
             final double standZ,
             final Vec3 firstLook,
             final Consumer<ServerPlayer> setUp) {
-        prepare(siteX, standZ, NORMAL_FOV, firstLook, setUp);
+        this.prepare(siteX, standZ, NORMAL_FOV, firstLook, setUp);
     }
 
     /** Leaves the player at the stage, already looking at the stage's first target. */
@@ -840,7 +855,7 @@ public final class TelekinesisShowcase {
             final Consumer<ServerPlayer> setUp) {
         final Vec3 stand = new Vec3(siteX + 0.5D, STAND_Y, standZ);
         final ItemStack hand =
-                server.computeOnServer(
+                this.server.computeOnServer(
                         minecraftServer -> {
                             final ServerPlayer player = player(minecraftServer);
                             final ServerLevel level = minecraftServer.overworld();
@@ -851,47 +866,47 @@ public final class TelekinesisShowcase {
                             setUp.accept(player);
                             return player.getInventory().getItem(0).copy();
                         });
-        context.waitFor(
+        this.context.waitFor(
                 client ->
                         ItemStack.isSameItem(client.player.getInventory().getItem(0), hand)
                                 && client.player.totalExperience == 0,
                 LOAD_TIMEOUT_TICKS);
-        openStage(Level.OVERWORLD, stand, fov);
-        ClientGameTestPlayerActions.lookAt(context, firstLook);
+        this.openStage(Level.OVERWORLD, stand, fov);
+        ClientGameTestPlayerActions.lookAt(this.context, firstLook);
     }
 
     private void openStage(final ResourceKey<Level> dimension, final Vec3 stand, final int fov) {
-        ClientGameTestScenes.waitForArrival(context, dimension, stand);
-        context.runOnClient(
+        ClientGameTestScenes.waitForArrival(this.context, dimension, stand);
+        this.context.runOnClient(
                 client -> {
                     client.options.fov().set(fov);
                     client.gui.hud.getChat().clearMessages(false);
                     // The server does not send the selected slot; the stage's tool is in slot 0.
                     client.player.getInventory().setSelectedSlot(0);
                 });
-        ClientGameTestScenes.waitForTerrain(context, RENDER_DISTANCE);
+        ClientGameTestScenes.waitForTerrain(this.context, RENDER_DISTANCE);
     }
 
     private void stage(final String name, final Runnable action) {
-        CAPTIONS.film(context, "telekinesis." + name, action);
+        CAPTIONS.film(this.context, "telekinesis." + name, action);
     }
 
     private void check(final Consumer<ServerPlayer> assertions) {
-        server.runOnServer(minecraftServer -> assertions.accept(player(minecraftServer)));
+        this.server.runOnServer(minecraftServer -> assertions.accept(player(minecraftServer)));
     }
 
     private void mine(final BlockPos pos) {
-        ClientGameTestScenes.mine(context, server, pos);
+        ClientGameTestScenes.mine(this.context, this.server, pos);
     }
 
     private void waitForServer(
             final String description, final Predicate<MinecraftServer> condition) {
         ClientGameTestWaits.waitForServer(
-                context, server, condition, ACTION_TIMEOUT_TICKS, description);
+                this.context, this.server, condition, ACTION_TIMEOUT_TICKS, description);
     }
 
     private void waitForDrops(final int siteX, final Item... expected) {
-        waitForServer(
+        this.waitForServer(
                 List.of(expected) + " lie on the ground",
                 minecraftServer -> {
                     final List<ItemEntity> drops =
@@ -905,11 +920,12 @@ public final class TelekinesisShowcase {
     }
 
     private void waitForEntity(final int entityId) {
-        context.waitFor(client -> client.level.getEntity(entityId) != null, LOAD_TIMEOUT_TICKS);
+        this.context.waitFor(
+                client -> client.level.getEntity(entityId) != null, LOAD_TIMEOUT_TICKS);
     }
 
     private void waitForHuskDeath(final int siteX, final int timeoutTicks) {
-        context.waitFor(
+        this.context.waitFor(
                 client ->
                         client.level.getEntitiesOfClass(Husk.class, siteBox(siteX)).stream()
                                 .allMatch(Husk::isDeadOrDying),
@@ -918,21 +934,22 @@ public final class TelekinesisShowcase {
 
     /** An armour stand breaks on a second punch within five ticks (ArmorStand.java:330). */
     private void doubleClick(final int entityId) {
-        punch(entityId);
-        context.waitTicks(2);
-        punch(entityId);
-        context.waitFor(client -> client.level.getEntity(entityId) == null, ACTION_TIMEOUT_TICKS);
+        this.punch(entityId);
+        this.context.waitTicks(2);
+        this.punch(entityId);
+        this.context.waitFor(
+                client -> client.level.getEntity(entityId) == null, ACTION_TIMEOUT_TICKS);
     }
 
     private void punchUntilGone(final Vec3 look, final int entityId) {
         for (int punch = 0; punch < MAX_PUNCHES; punch++) {
-            context.waitFor(
+            this.context.waitFor(
                     client -> client.player.getAttackStrengthScale(0.0F) >= 1.0F,
                     ACTION_TIMEOUT_TICKS);
-            ClientGameTestPlayerActions.lookAt(context, look);
-            punch(entityId);
-            context.waitTicks(3);
-            if (context.computeOnClient(client -> client.level.getEntity(entityId) == null)) {
+            ClientGameTestPlayerActions.lookAt(this.context, look);
+            this.punch(entityId);
+            this.context.waitTicks(3);
+            if (this.context.computeOnClient(client -> client.level.getEntity(entityId) == null)) {
                 return;
             }
         }
@@ -940,13 +957,14 @@ public final class TelekinesisShowcase {
     }
 
     private void punch(final int entityId) {
-        ClientGameTestPlayerActions.requireLookingAtEntity(context, entityId);
-        context.getInput().pressKey(options -> options.keyAttack);
+        ClientGameTestPlayerActions.requireLookingAtEntity(this.context, entityId);
+        this.context.getInput().pressKey(options -> options.keyAttack);
     }
 
     private void emptyHand() {
-        context.runOnClient(client -> client.player.getInventory().setSelectedSlot(EMPTY_SLOT));
-        context.waitTicks(2);
+        this.context.runOnClient(
+                client -> client.player.getInventory().setSelectedSlot(EMPTY_SLOT));
+        this.context.waitTicks(2);
     }
 
     private static int spawnHusk(
@@ -1042,9 +1060,7 @@ public final class TelekinesisShowcase {
         final BlockState bed =
                 Blocks.BED.red().defaultBlockState().setValue(BedBlock.FACING, Direction.NORTH);
         nether.setBlock(
-                NETHER_BED_FOOT,
-                bed.setValue(BedBlock.PART, BedPart.FOOT),
-                Block.UPDATE_CLIENTS);
+                NETHER_BED_FOOT, bed.setValue(BedBlock.PART, BedPart.FOOT), Block.UPDATE_CLIENTS);
         nether.setBlock(
                 NETHER_BED_FOOT.north(),
                 bed.setValue(BedBlock.PART, BedPart.HEAD),

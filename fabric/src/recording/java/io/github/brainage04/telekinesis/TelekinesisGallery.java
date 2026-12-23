@@ -28,7 +28,9 @@ import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
-/** Takes the four store pictures of Telekinesis: a chest and a herd, each without and with the mod. */
+/**
+ * Takes the four store pictures of Telekinesis: a chest and a herd, each without and with the mod.
+ */
 @SuppressWarnings("UnstableApiUsage") // Fabric marks its client GameTest API experimental
 public final class TelekinesisGallery implements FabricClientGameTest {
     // The places are picked for the clearing-frozen-peak-ring world in gallery-worlds.json.
@@ -55,37 +57,37 @@ public final class TelekinesisGallery implements FabricClientGameTest {
     }
 
     private void takePictures(final NaturalGallery session) {
-        gallery = session;
-        if (gallery.wants("01-chest-without")) {
-            chest("01-chest-without", false);
+        this.gallery = session;
+        if (this.gallery.wants("01-chest-without")) {
+            this.chest("01-chest-without", false);
         }
-        if (gallery.wants("02-chest-with")) {
-            chest("02-chest-with", true);
+        if (this.gallery.wants("02-chest-with")) {
+            this.chest("02-chest-with", true);
         }
-        if (gallery.wants("03-herd-without")) {
-            herd("03-herd-without", false);
+        if (this.gallery.wants("03-herd-without")) {
+            this.herd("03-herd-without", false);
         }
-        if (gallery.wants("04-herd-with")) {
-            herd("04-herd-with", true);
+        if (this.gallery.wants("04-herd-with")) {
+            this.herd("04-herd-with", true);
         }
     }
 
     private void chest(final String picture, final boolean enabled) {
         final BlockPos chest =
-                gallery.server().computeOnServer(server -> fillChest(server.overworld()));
-        arrive(CHEST_SITE, Items.DIAMOND_AXE, enabled);
-        gallery.onServer(
+                this.gallery.server().computeOnServer(server -> fillChest(server.overworld()));
+        this.arrive(CHEST_SITE, Items.DIAMOND_AXE, enabled);
+        this.gallery.onServer(
                 viewer -> {
                     viewer.gameMode.destroyBlock(chest);
                     requireDrops(viewer, CHEST_SITE, enabled);
                 });
-        finish(picture, CHEST_SITE, DROP_TICKS);
+        this.finish(picture, CHEST_SITE, DROP_TICKS);
     }
 
     private void herd(final String picture, final boolean enabled) {
-        gallery.onServer(viewer -> spawnHerd(viewer.level()));
-        arrive(HERD_SITE, Items.DIAMOND_SWORD, enabled);
-        gallery.onServer(
+        this.gallery.onServer(viewer -> spawnHerd(viewer.level()));
+        this.arrive(HERD_SITE, Items.DIAMOND_SWORD, enabled);
+        this.gallery.onServer(
                 viewer -> {
                     for (Cow cow : herdOf(viewer.level())) {
                         cow.hurtServer(
@@ -95,32 +97,32 @@ public final class TelekinesisGallery implements FabricClientGameTest {
                     }
                     requireDrops(viewer, HERD_SITE, enabled);
                 });
-        finish(picture, HERD_SITE, DEATH_TICKS);
+        this.finish(picture, HERD_SITE, DEATH_TICKS);
     }
 
     private void arrive(final GalleryView site, final Item held, final boolean enabled) {
-        gallery.onServer(
+        this.gallery.onServer(
                 viewer -> {
                     clear(viewer.level(), site);
                     kit(held).equip(viewer);
                     site.place(viewer);
                 });
-        gallery.look(site, CameraType.FIRST_PERSON);
-        gallery.settle();
-        gallery.context().waitTicks(ITEM_NAME_TICKS);
-        ClientGameTestCommands.clearChat(gallery.context());
+        this.gallery.look(site, CameraType.FIRST_PERSON);
+        this.gallery.settle();
+        this.gallery.context().waitTicks(ITEM_NAME_TICKS);
+        ClientGameTestCommands.clearChat(this.gallery.context());
         ClientGameTestCommands.runCommand(
-                gallery.context(), "telekinesis " + (enabled ? "enable" : "disable"));
+                this.gallery.context(), "telekinesis " + (enabled ? "enable" : "disable"));
         ClientGameTestCommands.awaitChat(
-                gallery.context(),
+                this.gallery.context(),
                 "Your Telekinesis preference is now " + (enabled ? "enabled" : "disabled") + ".");
     }
 
     private void finish(final String picture, final GalleryView site, final int ticks) {
-        gallery.context().waitTicks(ticks);
-        gallery.requireViewer(site);
-        gallery.capture(picture);
-        gallery.onServer(viewer -> clear(viewer.level(), site));
+        this.gallery.context().waitTicks(ticks);
+        this.gallery.requireViewer(site);
+        this.gallery.capture(picture);
+        this.gallery.onServer(viewer -> clear(viewer.level(), site));
     }
 
     private static void requireDrops(

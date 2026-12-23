@@ -1,8 +1,0 @@
-{
-  "environment": "minecraft:default",
-  "structure": "minecraftmodconventions:empty",
-  "max_ticks": 20,
-  "padding": 16,
-  "type": "minecraft:function",
-  "function": "telekinesis:anchor_blast_pays_the_player_who_used_it"
-}
