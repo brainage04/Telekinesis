@@ -173,10 +173,10 @@ public final class TelekinesisCommand {
                     || source.getServer().isSingleplayerOwner(player.nameAndId());
         }
         // The console and RCON. A command block has level 2.
-        // A function is compiled without a server, at function-permission-level of server.properties
+        // A function is compiled without a server, at function-permission-level of
+        // server.properties
         // (Commands.createCompilationContext).
-        return source.getServer() != null
-                && Commands.LEVEL_OWNERS.check(source.permissions());
+        return source.getServer() != null && Commands.LEVEL_OWNERS.check(source.permissions());
     }
 
     private static int showHelp(final CommandSourceStack source) {
