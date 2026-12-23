@@ -13,12 +13,17 @@ import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import net.minecraft.commands.CommandSource;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.commands.FunctionCommand;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.permissions.LevelBasedPermissionSet;
 import net.minecraft.server.permissions.PermissionSet;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.entity.CommandBlockEntity;
 
 public final class TelekinesisSettingsGameTests {
     private static final BlockPos PLAYER_POS = new BlockPos(1, 1, 1);
@@ -90,13 +95,9 @@ public final class TelekinesisSettingsGameTests {
             expect(fixture, source, "config enabled toggle", now + "disabled.");
             expect(fixture, source, "config enabled enable", now + "enabled.");
             expect(fixture, source, "config status", "Server-wide Telekinesis is enabled.");
-            // A command block has the game master level.
-            expectRejected(
-                    source.withPermission(LevelBasedPermissionSet.GAMEMASTER),
-                    "config enabled disable");
 
             final CommandSourceStack console =
-                    helper.getLevel().getServer().createCommandSourceStack().withSuppressedOutput();
+                    helper.getLevel().getServer().createCommandSourceStack();
             expectRejected(console, "disable");
             check(
                     TelekinesisConfigManager.config().enabled(),
@@ -105,6 +106,34 @@ public final class TelekinesisSettingsGameTests {
             check(!TelekinesisConfigManager.config().enabled(), "The console may disable the mod");
         } finally {
             TelekinesisConfigManager.setEnabled(true);
+        }
+        helper.succeed();
+    }
+
+    @ServerGameTest
+    public static void operatorsAndTheConsoleMayConfigureTheServer(final GameTestHelper helper) {
+        final BlockPos pos = new BlockPos(1, 1, 1);
+        helper.setBlock(pos, Blocks.COMMAND_BLOCK);
+        try (GameTestPlayer fixture = enabledPlayer(helper, "TkLevels", PLAYER_POS)) {
+            final ServerPlayer player = fixture.player();
+            final CommandSourceStack operator =
+                    player.createCommandSourceStack()
+                            .withPermission(LevelBasedPermissionSet.GAMEMASTER);
+            final CommandSourceStack block =
+                    helper.getBlockEntity(pos, CommandBlockEntity.class)
+                            .getCommandBlock()
+                            .createCommandSourceStack(helper.getLevel(), CommandSource.NULL);
+            final MinecraftServer server = helper.getLevel().getServer();
+            final String command = "config status";
+            check(execute(operator, command) == 1, "A level 2 player may configure");
+            check(
+                    execute(server.createCommandSourceStack(), command) == 1,
+                    "The console may configure");
+            expectRejected(operator.withPermission(LevelBasedPermissionSet.MODERATOR), command);
+            expectRejected(block, command);
+            expectRejected(block.withEntity(player), command);
+            expectRejected(FunctionCommand.modifySenderForExecution(operator), command);
+            expectRejected(server.getFunctions().getGameLoopSender(), command);
         }
         helper.succeed();
     }

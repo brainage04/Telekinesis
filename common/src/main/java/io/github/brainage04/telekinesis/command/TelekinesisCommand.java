@@ -40,10 +40,7 @@ public final class TelekinesisCommand {
                                         .executes(context -> togglePersonal(context.getSource())))
                         .then(
                                 literal("config")
-                                        // Admins, since one file applies to every world: a
-                                        // command block has the game master level
-                                        // (CommandBlockEntity.java:45-55).
-                                        .requires(Commands.hasPermission(Commands.LEVEL_ADMINS))
+                                        .requires(TelekinesisCommand::mayConfigure)
                                         .executes(context -> showGlobalStatus(context.getSource()))
                                         .then(
                                                 literal(STATUS)
@@ -160,13 +157,32 @@ public final class TelekinesisCommand {
                 state(TelekinesisConfigManager.config().enabled()));
     }
 
+    /**
+     * Operators and the owner of a single-player world. Not command blocks, signs and functions,
+     * since one file applies to every world.
+     */
+    private static boolean mayConfigure(final CommandSourceStack source) {
+        // Functions run silent (FunctionCommand.java:107).
+        if (source.isSilent()) {
+            return false;
+        }
+        final ServerPlayer player = source.getPlayer();
+        // A sign or /execute as names a player who did not send the command.
+        if (player != null && source.withSource(player.commandSource()) == source) {
+            return Commands.LEVEL_GAMEMASTERS.check(source.permissions())
+                    || source.getServer().isSingleplayerOwner(player.nameAndId());
+        }
+        // The console and RCON. A command block has level 2.
+        return Commands.LEVEL_OWNERS.check(source.permissions());
+    }
+
     private static int showHelp(final CommandSourceStack source) {
         FEEDBACK.neutral(source, "Player commands:");
         FEEDBACK.neutral(
                 source, "/telekinesis status – show server, personal, and effective states");
         FEEDBACK.neutral(
                 source, "/telekinesis <enable|disable|toggle> – change your persistent preference");
-        FEEDBACK.neutral(source, "/telekinesis config – operator-only server-wide configuration");
+        FEEDBACK.neutral(source, "/telekinesis config – settings for operators and world owners");
         return 1;
     }
 
