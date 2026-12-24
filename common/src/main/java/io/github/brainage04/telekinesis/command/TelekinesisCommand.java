@@ -28,9 +28,12 @@ public final class TelekinesisCommand {
 
     private static final HelpPage HELP =
             HelpPage.create(FEEDBACK, COMMAND_NAME)
-                    .line("/telekinesis status - show whether it is on for you")
-                    .line("/telekinesis <enable|disable|toggle> - turn it on or off for you")
-                    .line("/telekinesis config - settings for operators and world owners");
+                    .command("/telekinesis status", "show whether it is on for you")
+                    .command(
+                            "/telekinesis <enable|disable|toggle>",
+                            "turn it on or off",
+                            "Only for you. The server's setting comes first.")
+                    .operatorCommand("/telekinesis config", "show the server settings");
 
     private TelekinesisCommand() {}
 
