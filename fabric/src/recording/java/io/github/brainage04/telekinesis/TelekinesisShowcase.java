@@ -471,7 +471,6 @@ public final class TelekinesisShowcase {
                                     + " apple");
                     checkNoItemsAt(player.level(), TREE_X);
                 });
-        // The film shows what the leaves dropped.
         context.getInput().pressKey(options -> options.keyInventory);
         context.waitForScreen(InventoryScreen.class);
         ClientGameTestStages.endStage(context, id);
@@ -881,6 +880,7 @@ public final class TelekinesisShowcase {
         server.runOnServer(
                 minecraftServer -> {
                     final ServerPlayer player = player(minecraftServer);
+                    checkCount(player, Items.CHEST, 1);
                     checkCount(player, Items.EMERALD, 64);
                     checkNoItemsAt(player.level(), TNT_X);
                 });

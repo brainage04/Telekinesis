@@ -31,6 +31,13 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.CommandBlockEntity;
 
 public final class TelekinesisSettingsGameTests {
+    private static final List<String> PLAYER_USAGES =
+            List.of("/telekinesis status", "/telekinesis <enable|disable|toggle>");
+    private static final List<String> OPERATOR_USAGES =
+            List.of(
+                    "/telekinesis config",
+                    "/telekinesis config enabled <enable|disable>",
+                    "/telekinesis config reload");
     private static final BlockPos PLAYER_POS = new BlockPos(1, 1, 1);
 
     private TelekinesisSettingsGameTests() {}
@@ -59,6 +66,7 @@ public final class TelekinesisSettingsGameTests {
             expect(fixture, source, "enable", preference + "On. It is turned off on this server.");
             expect(fixture, source, "help", "Player commands:");
             checkNamesTheModOnce(fixture);
+            checkUsages(fixture, PLAYER_USAGES);
             check(
                     fixture.messageTexts().stream().noneMatch(line -> line.contains("config")),
                     "A player must not see operator commands, got " + fixture.messageTexts());
@@ -103,9 +111,8 @@ public final class TelekinesisSettingsGameTests {
             expect(fixture, source, "config status", "Server-wide Telekinesis: On");
             expect(fixture, source, "help", "Player commands:");
             checkNamesTheModOnce(fixture);
-            check(
-                    fixture.received("/telekinesis config reload - re-read the settings files"),
-                    "An operator must see operator commands, got " + fixture.messageTexts());
+            checkUsages(fixture, PLAYER_USAGES);
+            checkUsages(fixture, OPERATOR_USAGES);
 
             final CommandSourceStack console =
                     helper.getLevel().getServer().createCommandSourceStack();
@@ -297,6 +304,17 @@ public final class TelekinesisSettingsGameTests {
                                         event instanceof HoverEvent.ShowText shown
                                                 && shown.value().getString().contains(hint)),
                 "Expected the hint \"" + hint + "\" on " + fixture.messageTexts());
+    }
+
+    /** Each usage starts exactly one line of the help. */
+    private static void checkUsages(final GameTestPlayer fixture, final List<String> usages) {
+        for (final String usage : usages) {
+            final long lines =
+                    fixture.messageTexts().stream()
+                            .filter(line -> line.startsWith(usage + " - "))
+                            .count();
+            check(lines == 1, usage + " needs one line, got " + fixture.messageTexts());
+        }
     }
 
     private static void checkNamesTheModOnce(final GameTestPlayer fixture) {
