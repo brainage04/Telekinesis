@@ -415,8 +415,7 @@ public final class TelekinesisShowcase {
                     walkUnderTheTrunk(context, log);
                     continue;
                 }
-                ClientGameTestPlayerActions.lookAtBlock(context, log);
-                ClientGameTestPlayerActions.requireLookingAtBlock(context, log);
+                aimAtLog(context, log);
                 context.waitFor(
                         client -> client.level.getBlockState(log).isAir(), BREAK_TIMEOUT_TICKS);
             }
@@ -433,13 +432,20 @@ public final class TelekinesisShowcase {
     private static void walkUnderTheTrunk(final ClientGameTestContext context, final BlockPos log) {
         context.getInput().holdKey(options -> options.keyUp);
         try {
-            ClientGameTestPlayerActions.lookAtBlock(context, log);
-            ClientGameTestPlayerActions.requireLookingAtBlock(context, log);
+            aimAtLog(context, log);
             context.waitFor(
                     client -> client.player.position().z() <= TRUNK_STAND_Z, ACTION_TIMEOUT_TICKS);
             context.waitFor(client -> client.level.getBlockState(log).isAir(), BREAK_TIMEOUT_TICKS);
         } finally {
             context.getInput().releaseKey(options -> options.keyUp);
+        }
+    }
+
+    /** The held axe may break the log before the turn ends, and then the crosshair is past it. */
+    private static void aimAtLog(final ClientGameTestContext context, final BlockPos log) {
+        ClientGameTestPlayerActions.lookAtBlock(context, log);
+        if (!context.computeOnClient(client -> client.level.getBlockState(log).isAir())) {
+            ClientGameTestPlayerActions.requireLookingAtBlock(context, log);
         }
     }
 
