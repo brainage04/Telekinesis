@@ -2,6 +2,7 @@ package io.github.brainage04.telekinesis;
 
 import com.mojang.authlib.GameProfile;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
+import io.github.brainage04.minecraftmodconventions.GameTestRecorderEnvironment;
 import java.util.UUID;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
@@ -14,6 +15,9 @@ import net.minecraft.server.level.ServerPlayer;
 public final class TelekinesisConfigAccessGameTest implements FabricClientGameTest {
     @Override
     public void runTest(final ClientGameTestContext context) {
+        if (GameTestRecorderEnvironment.isEnabled()) {
+            return;
+        }
         try (TestSingleplayerContext world = context.worldBuilder().create()) {
             world.getServer().runOnServer(TelekinesisConfigAccessGameTest::checkWithCheatsOff);
         }
