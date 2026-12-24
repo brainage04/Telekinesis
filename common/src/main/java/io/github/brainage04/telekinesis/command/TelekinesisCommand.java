@@ -18,12 +18,14 @@ import java.util.List;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.server.level.ServerPlayer;
 
 public final class TelekinesisCommand {
     public static final String COMMAND_NAME = "telekinesis";
     private static final String STATUS = "status";
     private static final String ENABLED = "enabled";
+    private static final Component SERVER_WIDE = Component.literal("Server-wide Telekinesis");
     private static final ModFeedback FEEDBACK = ModFeedback.create(Telekinesis.MOD_NAME);
 
     private static final HelpPage HELP =
@@ -124,7 +126,7 @@ public final class TelekinesisCommand {
                 AnswerRows.create()
                         .row(
                                 Cell.onOff(
-                                                Component.literal("Server-wide Telekinesis"),
+                                                SERVER_WIDE,
                                                 TelekinesisConfigManager.config().enabled())
                                         .command("/telekinesis config enabled ")));
     }
@@ -136,17 +138,16 @@ public final class TelekinesisCommand {
         if (!saved) {
             return FEEDBACK.failure(
                     source,
-                    "Your preference is %s for this session, but it could not be saved.",
-                    state(enabled));
+                    Component.literal("Your preference is ")
+                            .append(AnswerRows.onOff(enabled))
+                            .append(" for this session, but it could not be saved."));
         }
-        return FEEDBACK.success(
-                source,
-                "Your Telekinesis preference is now %s%s.",
-                false,
-                state(enabled),
-                TelekinesisConfigManager.config().enabled() || !enabled
-                        ? ""
-                        : " (the server-wide setting is disabled)");
+        final MutableComponent answer =
+                AnswerRows.nowOnOff(Component.literal("Your Telekinesis preference"), enabled);
+        if (enabled && !TelekinesisConfigManager.config().enabled()) {
+            answer.append(" It is turned off on this server.");
+        }
+        return FEEDBACK.success(source, answer, false);
     }
 
     private static int togglePersonal(final CommandSourceStack source)
@@ -160,10 +161,14 @@ public final class TelekinesisCommand {
         if (!saved) {
             return FEEDBACK.failure(
                     source,
-                    "Server-wide Telekinesis is %s for this session, but the configuration could not be saved.",
-                    state(enabled));
+                    SERVER_WIDE
+                            .copy()
+                            .append(" is ")
+                            .append(AnswerRows.onOff(enabled))
+                            .append(
+                                    " for this session, but the configuration could not be saved."));
         }
-        return FEEDBACK.success(source, "Server-wide Telekinesis is now %s.", true, state(enabled));
+        return FEEDBACK.success(source, AnswerRows.nowOnOff(SERVER_WIDE, enabled), true);
     }
 
     private static int reload(final CommandSourceStack source) {
@@ -182,9 +187,12 @@ public final class TelekinesisCommand {
         }
         return FEEDBACK.success(
                 source,
-                "Reloaded telekinesis.json and telekinesis-players.json. Server-wide Telekinesis is %s.",
-                false,
-                state(TelekinesisConfigManager.config().enabled()));
+                Component.literal("Reloaded telekinesis.json and telekinesis-players.json. ")
+                        .append(SERVER_WIDE)
+                        .append(" is ")
+                        .append(AnswerRows.onOff(TelekinesisConfigManager.config().enabled()))
+                        .append("."),
+                false);
     }
 
     /**
@@ -207,9 +215,5 @@ public final class TelekinesisCommand {
         // server.properties
         // (Commands.createCompilationContext).
         return source.getServer() != null && Commands.LEVEL_OWNERS.check(source.permissions());
-    }
-
-    private static String state(final boolean enabled) {
-        return enabled ? "enabled" : "disabled";
     }
 }

@@ -117,7 +117,7 @@ public final class TelekinesisGallery implements FabricClientGameTest {
                 this.gallery.context(), "telekinesis " + (enabled ? "enable" : "disable"));
         ClientGameTestCommands.awaitChat(
                 this.gallery.context(),
-                "Your Telekinesis preference is now " + (enabled ? "enabled" : "disabled") + ".");
+                "Your Telekinesis preference is now " + (enabled ? "On" : "Off") + ".");
     }
 
     private void finish(final String picture, final GalleryView site, final int ticks) {

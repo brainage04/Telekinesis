@@ -40,18 +40,18 @@ public final class TelekinesisSettingsGameTests {
             final ServerPlayer player = fixture.player();
             final CommandSourceStack source = player.createCommandSourceStack();
             final String preference = "Your Telekinesis preference is now ";
-            expect(fixture, source, "disable", preference + "disabled.");
+            expect(fixture, source, "disable", preference + "Off.");
             check(!TelekinesisPlayerSettings.isEnabled(player), "Disable must be stored");
-            expect(fixture, source, "toggle", preference + "enabled.");
+            expect(fixture, source, "toggle", preference + "On.");
             check(TelekinesisPlayerSettings.isEnabled(player), "Toggle must be stored");
-            expect(fixture, source, "toggle", preference + "disabled.");
+            expect(fixture, source, "toggle", preference + "Off.");
 
             TelekinesisConfigManager.setEnabled(false);
             expect(
                     fixture,
                     source,
                     "enable",
-                    preference + "enabled (the server-wide setting is disabled).");
+                    preference + "On. It is turned off on this server.");
             for (String status : new String[] {"", "status"}) {
                 expect(
                         fixture,
@@ -79,13 +79,13 @@ public final class TelekinesisSettingsGameTests {
                             .createCommandSourceStack()
                             .withPermission(PermissionSet.ALL_PERMISSIONS);
             final String now = "Server-wide Telekinesis is now ";
-            expect(fixture, source, "config enabled disable", now + "disabled.");
+            expect(fixture, source, "config enabled disable", now + "Off.");
             expect(
                     fixture,
                     source,
                     "config reload",
                     "Reloaded telekinesis.json and telekinesis-players.json."
-                            + " Server-wide Telekinesis is disabled.");
+                            + " Server-wide Telekinesis is Off.");
             for (String query :
                     new String[] {
                         "config", "config status", "config enabled", "config enabled status"
@@ -95,9 +95,9 @@ public final class TelekinesisSettingsGameTests {
                         !TelekinesisConfigManager.config().enabled(),
                         "Querying the setting must not change it");
             }
-            expect(fixture, source, "config enabled toggle", now + "enabled.");
-            expect(fixture, source, "config enabled toggle", now + "disabled.");
-            expect(fixture, source, "config enabled enable", now + "enabled.");
+            expect(fixture, source, "config enabled toggle", now + "On.");
+            expect(fixture, source, "config enabled toggle", now + "Off.");
+            expect(fixture, source, "config enabled enable", now + "On.");
             expect(fixture, source, "config status", "Server-wide Telekinesis: On");
 
             final CommandSourceStack console =
@@ -234,7 +234,7 @@ public final class TelekinesisSettingsGameTests {
                     fixture,
                     source,
                     "enable",
-                    "Your preference is enabled for this session, but it could not be saved.");
+                    "Your preference is On for this session, but it could not be saved.");
             expectPreference(player, true);
             TelekinesisPlayerSettings.stop();
             check(
