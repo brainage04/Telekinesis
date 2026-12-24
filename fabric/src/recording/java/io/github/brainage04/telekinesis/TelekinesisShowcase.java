@@ -118,6 +118,9 @@ public final class TelekinesisShowcase {
 
     private static final int LOOT_STEP_TICKS = 4;
 
+    /** Less than three blocks at walking speed, which stays on the platform. */
+    private static final int LAVA_STEP_BACK_TICKS = 12;
+
     /** Lasts in the lava for as long as the stage takes to set up. */
     private static final float HUSK_SETUP_HEALTH = 1000.0F;
 
@@ -624,19 +627,12 @@ public final class TelekinesisShowcase {
         ClientGameTestStages.markStage(id);
         caption(context, id);
         ClientGameTestPlayerActions.attackEntity(context, huskId.get());
-        context.getInput().holdKey(options -> options.keyDown);
-        try {
-            context.waitFor(
-                    client ->
-                            client
-                                    .level
-                                    .getEntitiesOfClass(Husk.class, siteBox(CREDITED_X))
-                                    .stream()
-                                    .allMatch(Husk::isDeadOrDying),
-                    BREAK_TIMEOUT_TICKS);
-        } finally {
-            context.getInput().releaseKey(options -> options.keyDown);
-        }
+        context.getInput().holdKeyFor(options -> options.keyDown, LAVA_STEP_BACK_TICKS);
+        context.waitFor(
+                client ->
+                        client.level.getEntitiesOfClass(Husk.class, siteBox(CREDITED_X)).stream()
+                                .allMatch(Husk::isDeadOrDying),
+                BREAK_TIMEOUT_TICKS);
         server.runOnServer(
                 minecraftServer -> {
                     final ServerPlayer player = player(minecraftServer);
