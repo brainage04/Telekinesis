@@ -58,6 +58,7 @@ public final class TelekinesisSettingsGameTests {
             expectHint(fixture, "Your own setting is Off");
             expect(fixture, source, "enable", preference + "On. It is turned off on this server.");
             expect(fixture, source, "help", "Player commands:");
+            checkNamesTheModOnce(fixture);
             check(
                     fixture.messageTexts().stream().noneMatch(line -> line.contains("config")),
                     "A player must not see operator commands, got " + fixture.messageTexts());
@@ -101,6 +102,7 @@ public final class TelekinesisSettingsGameTests {
             expect(fixture, source, "config enabled enable", now + "On.");
             expect(fixture, source, "config status", "Server-wide Telekinesis: On");
             expect(fixture, source, "help", "Player commands:");
+            checkNamesTheModOnce(fixture);
             check(
                     fixture.received("/telekinesis config reload - re-read the settings files"),
                     "An operator must see operator commands, got " + fixture.messageTexts());
@@ -295,6 +297,15 @@ public final class TelekinesisSettingsGameTests {
                                         event instanceof HoverEvent.ShowText shown
                                                 && shown.value().getString().contains(hint)),
                 "Expected the hint \"" + hint + "\" on " + fixture.messageTexts());
+    }
+
+    private static void checkNamesTheModOnce(final GameTestPlayer fixture) {
+        final List<String> lines = fixture.messageTexts();
+        check(
+                lines.getFirst().startsWith("[Telekinesis] ")
+                        && lines.stream().filter(line -> line.contains("[Telekinesis]")).count()
+                                == 1,
+                "Help must name the mod once, got " + lines);
     }
 
     private static void expect(

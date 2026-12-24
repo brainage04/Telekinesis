@@ -180,13 +180,15 @@ public final class TelekinesisShowcase {
 
     private static final long STEP_GAP_MILLIS = 400L;
 
+    /** Without a graphics card, drawing the whole row of stages holds the server up for minutes. */
+    private static final long LONGEST_TICK_MILLIS = 600_000L;
+
     private TelekinesisShowcase() {}
 
     public static Properties serverProperties() {
         final Properties serverProperties = ClientGameTestServers.flatServerProperties();
         serverProperties.setProperty("view-distance", Integer.toString(LOADED_DISTANCE));
-        // Without a graphics card one frame of this view can take longer than the watchdog waits.
-        serverProperties.setProperty("max-tick-time", "-1");
+        serverProperties.setProperty("max-tick-time", Long.toString(LONGEST_TICK_MILLIS));
         return serverProperties;
     }
 
@@ -258,7 +260,6 @@ public final class TelekinesisShowcase {
         }
     }
 
-    /** Only what the camera sees is built, so it looks all around before a stage starts. */
     private static void drawWholeView(final ClientGameTestContext context) {
         ClientGameTestWaits.waitForWholeView(context, SETTLE_TICKS, LOAD_TIMEOUT_TICKS);
         for (final Direction side : Direction.Plane.HORIZONTAL) {
@@ -500,7 +501,10 @@ public final class TelekinesisShowcase {
                 ACTION_TIMEOUT_TICKS);
     }
 
-    /** The held axe may break the log before the turn ends, and then the crosshair is past it. */
+    /**
+     * The held axe may break the log before the turn ends. The crosshair was on it then, because
+     * nothing else breaks a block (Minecraft.java:1599-1604 in 26.3).
+     */
     private static void aimAtLog(final ClientGameTestContext context, final BlockPos log) {
         ClientGameTestPlayerActions.lookAtBlock(context, log);
         if (!context.computeOnClient(client -> client.level.getBlockState(log).isAir())) {
