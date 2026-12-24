@@ -137,8 +137,11 @@ public final class TelekinesisShowcase {
     /** The longest oak the tree stage can fell: its top log has to be inside vanilla reach. */
     private static final int MAX_TREE_LOGS = 7;
 
-    /** The log after the bottom two: the player walks under the trunk as this one breaks. */
-    private static final int LOG_BROKEN_WHILE_WALKING_IN = 2;
+    /** The gap they leave is high enough to walk into. */
+    private static final int LOGS_BROKEN_FROM_OUTSIDE = 3;
+
+    /** Blocks a tick, too slow to see. */
+    private static final double STANDING_SPEED = 0.01D;
 
     /** Where the player stops walking in, under the trunk, in blocks along z. */
     private static final double TRUNK_STAND_Z = 0.8D;
@@ -401,44 +404,39 @@ public final class TelekinesisShowcase {
 
     /**
      * Holds the attack key through the whole felling, as a player does: the crosshair moves to each
-     * log in turn and the third breaks while the player walks in under the trunk, so the swing
-     * never stops between logs. The guard checks the log under the crosshair before each break; the
-     * whole trunk is asserted by the caller once the stage's action is over.
+     * log in turn, and the player walks in under the trunk once the gap is high enough. The whole
+     * trunk is asserted by the caller once the stage's action is over.
      */
     private static void fellTree(final ClientGameTestContext context, final List<BlockPos> logs) {
         ClientGameTestPlayerActions.requireLookingAtBlock(context, logs.getFirst());
         context.getInput().holdKey(options -> options.keyAttack);
         try {
             for (int index = 0; index < logs.size(); index++) {
-                final BlockPos log = logs.get(index);
-                if (index == LOG_BROKEN_WHILE_WALKING_IN) {
-                    walkUnderTheTrunk(context, log);
-                    continue;
+                if (index == LOGS_BROKEN_FROM_OUTSIDE) {
+                    walkUnderTheTrunk(context);
                 }
+                final BlockPos log = logs.get(index);
                 aimAtLog(context, log);
                 context.waitFor(
                         client -> client.level.getBlockState(log).isAir(), BREAK_TIMEOUT_TICKS);
             }
         } finally {
-            context.getInput().releaseKey(options -> options.keyUp);
             context.getInput().releaseKey(options -> options.keyAttack);
         }
     }
 
-    /**
-     * Breaks the log that is overhead as the player steps into the trunk's gap: the forward key
-     * goes down first, the crosshair follows the log up, and the key comes back up under the trunk.
-     */
-    private static void walkUnderTheTrunk(final ClientGameTestContext context, final BlockPos log) {
+    /** Ends at rest, because a turn made while walking misses the log overhead. */
+    private static void walkUnderTheTrunk(final ClientGameTestContext context) {
         context.getInput().holdKey(options -> options.keyUp);
         try {
-            aimAtLog(context, log);
             context.waitFor(
                     client -> client.player.position().z() <= TRUNK_STAND_Z, ACTION_TIMEOUT_TICKS);
-            context.waitFor(client -> client.level.getBlockState(log).isAir(), BREAK_TIMEOUT_TICKS);
         } finally {
             context.getInput().releaseKey(options -> options.keyUp);
         }
+        context.waitFor(
+                client -> client.player.getDeltaMovement().horizontalDistance() < STANDING_SPEED,
+                ACTION_TIMEOUT_TICKS);
     }
 
     /** The held axe may break the log before the turn ends, and then the crosshair is past it. */
