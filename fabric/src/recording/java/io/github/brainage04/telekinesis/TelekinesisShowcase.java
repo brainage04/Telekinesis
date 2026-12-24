@@ -121,7 +121,7 @@ public final class TelekinesisShowcase {
     private static final float HUSK_SETUP_HEALTH = 1000.0F;
 
     /** Survives the opening second in the lava and the punch, but not the lava after it. */
-    private static final float HUSK_STAGE_HEALTH = 26.0F;
+    private static final float HUSK_STAGE_HEALTH = 18.0F;
 
     /** With the step back, longer than the 10 ticks before a player may pick up a new item. */
     private static final int OFF_PICKUP_TICKS = 8;
@@ -623,12 +623,21 @@ public final class TelekinesisShowcase {
         final String id = "telekinesis.credited_kill";
         ClientGameTestStages.markStage(id);
         caption(context, id);
-        ClientGameTestPlayerActions.attackEntity(context, huskId.get());
-        context.waitFor(
-                client ->
-                        client.level.getEntitiesOfClass(Husk.class, siteBox(CREDITED_X)).stream()
-                                .allMatch(Husk::isDeadOrDying),
-                BREAK_TIMEOUT_TICKS);
+        ClientGameTestPlayerActions.requireLookingAtEntity(context, huskId.get());
+        // Letting go is the stage's last input, which may not lie long before its end (R18).
+        context.getInput().holdKey(options -> options.keyAttack);
+        try {
+            context.waitFor(
+                    client ->
+                            client
+                                    .level
+                                    .getEntitiesOfClass(Husk.class, siteBox(CREDITED_X))
+                                    .stream()
+                                    .allMatch(Husk::isDeadOrDying),
+                    BREAK_TIMEOUT_TICKS);
+        } finally {
+            context.getInput().releaseKey(options -> options.keyAttack);
+        }
         server.runOnServer(
                 minecraftServer -> {
                     final ServerPlayer player = player(minecraftServer);
