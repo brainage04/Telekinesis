@@ -983,10 +983,10 @@ public final class TelekinesisShowcase {
      */
     private static void turnedOff(
             final ClientGameTestContext context, final TestDedicatedServerContext server) {
-        // The chest breaks from the edge of reach, so its scattered contents land well outside the
-        // player's pickup range; a break closer than that lets vanilla collect the emeralds.
+        // Both stand at the edge of reach, so that their scattered drops land well outside the
+        // player's pickup range; closer than that, vanilla would collect some of them.
         final BlockPos chest = new BlockPos(OFF_X + 3, STAND_Y, 2);
-        final Vec3 huskAt = new Vec3(OFF_X - 0.8D, STAND_Y, 2.5D);
+        final Vec3 huskAt = new Vec3(OFF_X - 0.5D, STAND_Y, 1.6D);
         final Vec3 bothDrops = new Vec3(OFF_X + 1.0D, STAND_Y + 0.5D, 2.5D);
         final AtomicInteger huskId = new AtomicInteger();
         prepare(
