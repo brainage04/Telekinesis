@@ -628,6 +628,8 @@ public final class TelekinesisShowcase {
                     // A player-made golem never turns on the player, only on the husk it sees.
                     golem.setPlayerCreated(true);
                     golem.setPersistenceRequired();
+                    // It would kill the husk before the stage starts.
+                    golem.setNoAi(true);
                     golem.snapTo(golemAt.x, golemAt.y, golemAt.z, 0.0F, 0.0F);
                     level.addFreshEntity(golem);
                 });
@@ -638,6 +640,12 @@ public final class TelekinesisShowcase {
                                         .getEntitiesOfClass(IronGolem.class, siteBox(GOLEM_X))
                                         .isEmpty(),
                 LOAD_TIMEOUT_TICKS);
+        server.runOnServer(
+                minecraftServer ->
+                        minecraftServer
+                                .overworld()
+                                .getEntitiesOfClass(IronGolem.class, siteBox(GOLEM_X))
+                                .forEach(golem -> golem.setNoAi(false)));
         final String id = "telekinesis.uncredited_kill";
         ClientGameTestStages.markStage(id);
         caption(context, id);
