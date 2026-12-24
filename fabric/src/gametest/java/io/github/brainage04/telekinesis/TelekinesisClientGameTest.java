@@ -12,9 +12,8 @@ public final class TelekinesisClientGameTest implements FabricClientGameTest {
     public void runTest(final ClientGameTestContext context) {
         ClientGameTestServers.withDedicatedServer(
                 context,
-                TelekinesisShowcase.serverProperties(),
+                ClientGameTestServers.flatServerProperties(),
                 "Telekinesis recording GameTest",
-                TelekinesisShowcase::buildWorld,
                 server -> {
                     final List<String> help =
                             server.computeOnServer(
