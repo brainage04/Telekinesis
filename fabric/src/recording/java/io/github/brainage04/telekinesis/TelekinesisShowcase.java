@@ -481,6 +481,17 @@ public final class TelekinesisShowcase {
                 aimAtLog(context, log);
                 context.waitFor(
                         client -> client.level.getBlockState(log).isAir(), BREAK_TIMEOUT_TICKS);
+                final List<BlockPos> later = logs.subList(index + 1, logs.size());
+                check(
+                        context.computeOnClient(
+                                client ->
+                                        later.stream()
+                                                .noneMatch(
+                                                        next ->
+                                                                client.level
+                                                                        .getBlockState(next)
+                                                                        .isAir())),
+                        "The axe broke a log before the crosshair was brought to it");
             }
         } finally {
             context.getInput().releaseKey(options -> options.keyAttack);
