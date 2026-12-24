@@ -1,7 +1,7 @@
 {
   "telekinesis.mining": {
     "title": "Mining a block",
-    "subtitle": "Diamonds (Fortune III) and XP go straight to you"
+    "subtitle": "The diamonds and XP go straight to you"
   },
   "telekinesis.chest": {
     "title": "Breaking a chest",
@@ -33,11 +33,11 @@
   },
   "telekinesis.chest_cart": {
     "title": "Breaking a chest minecart",
-    "subtitle": "The cart and its 3 emeralds come to you"
+    "subtitle": "The cart and its emeralds come to you"
   },
   "telekinesis.tnt": {
     "title": "TNT the player lit",
-    "subtitle": "Blast drops and the chest's 64 emeralds are yours"
+    "subtitle": "The chest and its emeralds go to the player"
   },
   "telekinesis.respawn_anchor": {
     "title": "Respawn anchor outside the Nether",

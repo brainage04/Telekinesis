@@ -160,8 +160,6 @@ public final class TelekinesisShowcase {
 
     private static final int LEAF_DECAY_TICK_SPEED = 300;
     private static final int SETTLE_TICKS = 15;
-    private static final int CAPTION_LEAD_TICKS = 6;
-    private static final int HOLD_AFTER_END_TICKS = 6;
     private static final int STEP_BACK_TICKS = 7;
 
     private static final Map<String, String[]> CAPTIONS = loadCaptions();
@@ -172,11 +170,7 @@ public final class TelekinesisShowcase {
     /** Ticks a block may take to break before the stage fails. */
     private static final int BREAK_TIMEOUT_TICKS = 300;
 
-    private static final long BEFORE_MILLIS = 400L;
-    private static final long AFTER_MILLIS = 600L;
-
-    /** The pause after the caption before the TNT stage's right click: about half a second in. */
-    private static final long TNT_USE_DELAY_MILLIS = 400L;
+    private static final long STEP_GAP_MILLIS = 400L;
 
     private TelekinesisShowcase() {}
 
@@ -281,9 +275,8 @@ public final class TelekinesisShowcase {
                             .setItem(0, pickaxe(player.level(), Enchantments.FORTUNE, 3));
                 });
         final String id = "telekinesis.mining";
-        caption(context, id);
         ClientGameTestStages.markStage(id);
-        ClientGameTestWaits.holdFor(context, BEFORE_MILLIS);
+        caption(context, id);
         mine(context, server, ore);
         server.runOnServer(
                 minecraftServer -> {
@@ -292,8 +285,7 @@ public final class TelekinesisShowcase {
                     check(player.totalExperience > 0, "The ore's experience must go to the miner");
                     checkNoItemsAt(player.level(), MINING_X);
                 });
-        ClientGameTestWaits.holdFor(context, AFTER_MILLIS);
-        ClientGameTestStages.endStage(context, id, HOLD_AFTER_END_TICKS);
+        ClientGameTestStages.endStage(context, id);
     }
 
     private static void chest(
@@ -328,9 +320,8 @@ public final class TelekinesisShowcase {
                     player.getInventory().setItem(0, axe(level));
                 });
         final String id = "telekinesis.chest";
-        caption(context, id);
         ClientGameTestStages.markStage(id);
-        ClientGameTestWaits.holdFor(context, BEFORE_MILLIS);
+        caption(context, id);
         mine(context, server, chest);
         server.runOnServer(
                 minecraftServer -> {
@@ -341,8 +332,7 @@ public final class TelekinesisShowcase {
                     }
                     checkNoItemsAt(player.level(), CHEST_X);
                 });
-        ClientGameTestWaits.holdFor(context, AFTER_MILLIS);
-        ClientGameTestStages.endStage(context, id, HOLD_AFTER_END_TICKS);
+        ClientGameTestStages.endStage(context, id);
     }
 
     private static void tree(
@@ -378,9 +368,8 @@ public final class TelekinesisShowcase {
                 Vec3.atCenterOf(logs.getFirst()),
                 player -> player.getInventory().setItem(0, axe(player.level())));
         final String id = "telekinesis.tree";
-        caption(context, id);
         ClientGameTestStages.markStage(id);
-        ClientGameTestWaits.holdFor(context, BEFORE_MILLIS);
+        caption(context, id);
         fellTree(context, logs);
         // No walk-out: stand where the trunk was and look straight up at the leaves coming down.
         ClientGameTestPlayerActions.lookStraightUp(context);
@@ -405,8 +394,7 @@ public final class TelekinesisShowcase {
                                     + " apple");
                     checkNoItemsAt(player.level(), TREE_X);
                 });
-        ClientGameTestWaits.holdFor(context, AFTER_MILLIS);
-        ClientGameTestStages.endStage(context, id, HOLD_AFTER_END_TICKS);
+        ClientGameTestStages.endStage(context, id);
         server.runOnServer(
                 minecraftServer -> command(minecraftServer, "gamerule random_tick_speed 3"));
     }
@@ -475,9 +463,8 @@ public final class TelekinesisShowcase {
                 client -> !client.level.getEntitiesOfClass(Husk.class, siteBox(MOB_X)).isEmpty(),
                 LOAD_TIMEOUT_TICKS);
         final String id = "telekinesis.mob";
-        caption(context, id);
         ClientGameTestStages.markStage(id);
-        ClientGameTestWaits.holdFor(context, BEFORE_MILLIS);
+        caption(context, id);
         ClientGameTestPlayerActions.attackEntity(context, huskId.get());
         context.waitFor(
                 client ->
@@ -493,8 +480,7 @@ public final class TelekinesisShowcase {
                             "The husk's experience must go to its killer");
                     checkNoItemsAt(player.level(), MOB_X);
                 });
-        ClientGameTestWaits.holdFor(context, AFTER_MILLIS);
-        ClientGameTestStages.endStage(context, id, HOLD_AFTER_END_TICKS);
+        ClientGameTestStages.endStage(context, id);
     }
 
     /**
@@ -531,9 +517,8 @@ public final class TelekinesisShowcase {
                         !client.level.getEntitiesOfClass(Husk.class, siteBox(CREDITED_X)).isEmpty(),
                 LOAD_TIMEOUT_TICKS);
         final String id = "telekinesis.credited_kill";
-        caption(context, id);
         ClientGameTestStages.markStage(id);
-        ClientGameTestWaits.holdFor(context, BEFORE_MILLIS);
+        caption(context, id);
         ClientGameTestPlayerActions.attackEntity(context, huskId.get());
         context.waitFor(
                 client ->
@@ -549,8 +534,7 @@ public final class TelekinesisShowcase {
                             "A kill the game credits after the player's hit pays its experience");
                     checkNoItemsAt(player.level(), CREDITED_X);
                 });
-        ClientGameTestWaits.holdFor(context, AFTER_MILLIS);
-        ClientGameTestStages.endStage(context, id, HOLD_AFTER_END_TICKS);
+        ClientGameTestStages.endStage(context, id);
     }
 
     /**
@@ -590,9 +574,8 @@ public final class TelekinesisShowcase {
                                         .isEmpty(),
                 LOAD_TIMEOUT_TICKS);
         final String id = "telekinesis.uncredited_kill";
-        caption(context, id);
         ClientGameTestStages.markStage(id);
-        ClientGameTestWaits.holdFor(context, BEFORE_MILLIS);
+        caption(context, id);
         context.waitFor(
                 client ->
                         client.level.getEntitiesOfClass(Husk.class, siteBox(GOLEM_X)).stream()
@@ -619,8 +602,7 @@ public final class TelekinesisShowcase {
                             player.totalExperience == 0,
                             "A kill the game credits to a mob pays the player nothing");
                 });
-        ClientGameTestWaits.holdFor(context, AFTER_MILLIS);
-        ClientGameTestStages.endStage(context, id, HOLD_AFTER_END_TICKS);
+        ClientGameTestStages.endStage(context, id);
     }
 
     private static void itemFrame(
@@ -651,9 +633,8 @@ public final class TelekinesisShowcase {
         context.waitFor(
                 client -> client.level.getEntity(frameId.get()) != null, LOAD_TIMEOUT_TICKS);
         final String id = "telekinesis.item_frame";
-        caption(context, id);
         ClientGameTestStages.markStage(id);
-        ClientGameTestWaits.holdFor(context, BEFORE_MILLIS);
+        caption(context, id);
         punchUntilGone(context, frameLook, frameId.get());
         server.runOnServer(
                 minecraftServer -> {
@@ -662,8 +643,7 @@ public final class TelekinesisShowcase {
                     checkCount(player, Items.ITEM_FRAME, 1);
                     checkNoItemsAt(player.level(), FRAME_X);
                 });
-        ClientGameTestWaits.holdFor(context, AFTER_MILLIS);
-        ClientGameTestStages.endStage(context, id, HOLD_AFTER_END_TICKS);
+        ClientGameTestStages.endStage(context, id);
     }
 
     private static void armourStand(
@@ -690,9 +670,8 @@ public final class TelekinesisShowcase {
         context.waitFor(
                 client -> client.level.getEntity(standId.get()) != null, LOAD_TIMEOUT_TICKS);
         final String id = "telekinesis.armour_stand";
-        caption(context, id);
         ClientGameTestStages.markStage(id);
-        ClientGameTestWaits.holdFor(context, BEFORE_MILLIS);
+        caption(context, id);
         // An armour stand breaks on the second punch, which has to land within five ticks of the
         // first (ArmorStand.java:330), so a player double-clicks it, here at five clicks a second.
         ClientGameTestPlayerActions.requireLookingAtEntity(context, standId.get());
@@ -710,8 +689,7 @@ public final class TelekinesisShowcase {
                     checkCount(player, Items.DIAMOND_SWORD, 1);
                     checkNoItemsAt(player.level(), STAND_X);
                 });
-        ClientGameTestWaits.holdFor(context, AFTER_MILLIS);
-        ClientGameTestStages.endStage(context, id, HOLD_AFTER_END_TICKS);
+        ClientGameTestStages.endStage(context, id);
     }
 
     private static void chestMinecart(
@@ -739,9 +717,8 @@ public final class TelekinesisShowcase {
                 });
         context.waitFor(client -> client.level.getEntity(cartId.get()) != null, LOAD_TIMEOUT_TICKS);
         final String id = "telekinesis.chest_cart";
-        caption(context, id);
         ClientGameTestStages.markStage(id);
-        ClientGameTestWaits.holdFor(context, BEFORE_MILLIS);
+        caption(context, id);
         punchUntilGone(context, cartLook, cartId.get());
         server.runOnServer(
                 minecraftServer -> {
@@ -750,8 +727,7 @@ public final class TelekinesisShowcase {
                     checkCount(player, Items.EMERALD, 3);
                     checkNoItemsAt(player.level(), CART_X);
                 });
-        ClientGameTestWaits.holdFor(context, AFTER_MILLIS);
-        ClientGameTestStages.endStage(context, id, HOLD_AFTER_END_TICKS);
+        ClientGameTestStages.endStage(context, id);
     }
 
     private static void tnt(
@@ -773,9 +749,8 @@ public final class TelekinesisShowcase {
                     player.getInventory().setItem(0, new ItemStack(Items.FLINT_AND_STEEL));
                 });
         final String id = "telekinesis.tnt";
-        caption(context, id);
         ClientGameTestStages.markStage(id);
-        ClientGameTestWaits.holdFor(context, TNT_USE_DELAY_MILLIS);
+        caption(context, id);
         ClientGameTestPlayerActions.useOnBlock(context, tnt);
         ClientGameTestWaits.waitForServer(
                 context,
@@ -806,8 +781,7 @@ public final class TelekinesisShowcase {
                     checkCount(player, Items.EMERALD, 64);
                     checkNoItemsAt(player.level(), TNT_X);
                 });
-        ClientGameTestWaits.holdFor(context, AFTER_MILLIS);
-        ClientGameTestStages.endStage(context, id, HOLD_AFTER_END_TICKS);
+        ClientGameTestStages.endStage(context, id);
     }
 
     private static void respawnAnchor(
@@ -833,9 +807,8 @@ public final class TelekinesisShowcase {
                 });
         emptyHand(context);
         final String id = "telekinesis.respawn_anchor";
-        caption(context, id);
         ClientGameTestStages.markStage(id);
-        ClientGameTestWaits.holdFor(context, BEFORE_MILLIS);
+        caption(context, id);
         ClientGameTestPlayerActions.useOnBlock(context, anchor);
         ClientGameTestWaits.waitForServer(
                 context,
@@ -849,8 +822,7 @@ public final class TelekinesisShowcase {
                     checkCount(player, Items.EMERALD, 64);
                     checkNoItemsAt(player.level(), ANCHOR_X);
                 });
-        ClientGameTestWaits.holdFor(context, AFTER_MILLIS);
-        ClientGameTestStages.endStage(context, id, HOLD_AFTER_END_TICKS);
+        ClientGameTestStages.endStage(context, id);
     }
 
     private static void fullInventory(
@@ -871,9 +843,8 @@ public final class TelekinesisShowcase {
                     }
                 });
         final String id = "telekinesis.full_inventory";
-        caption(context, id);
         ClientGameTestStages.markStage(id);
-        ClientGameTestWaits.holdFor(context, BEFORE_MILLIS);
+        caption(context, id);
         mine(context, server, ore);
         ClientGameTestWaits.waitForServer(
                 context,
@@ -898,10 +869,9 @@ public final class TelekinesisShowcase {
                             "The diamond that does not fit must lie at the player's feet: "
                                     + items);
                 });
-        ClientGameTestWaits.holdFor(context, BEFORE_MILLIS);
+        ClientGameTestWaits.holdFor(context, STEP_GAP_MILLIS);
         context.getInput().holdKeyFor(options -> options.keyDown, STEP_BACK_TICKS);
-        ClientGameTestWaits.holdFor(context, AFTER_MILLIS);
-        ClientGameTestStages.endStage(context, id, HOLD_AFTER_END_TICKS);
+        ClientGameTestStages.endStage(context, id);
     }
 
     /**
@@ -931,9 +901,8 @@ public final class TelekinesisShowcase {
                     player.getInventory().setItem(0, axe(level));
                 });
         final String id = "telekinesis.off";
-        caption(context, id);
         ClientGameTestStages.markStage(id);
-        ClientGameTestWaits.holdFor(context, BEFORE_MILLIS);
+        caption(context, id);
         type(context, "telekinesis disable");
         ClientGameTestWaits.waitForServer(
                 context,
@@ -941,7 +910,7 @@ public final class TelekinesisShowcase {
                 minecraftServer -> !TelekinesisPlayerSettings.isEffective(player(minecraftServer)),
                 ACTION_TIMEOUT_TICKS,
                 "/telekinesis disable turns the player's setting off");
-        ClientGameTestWaits.holdFor(context, BEFORE_MILLIS);
+        ClientGameTestWaits.holdFor(context, STEP_GAP_MILLIS);
         // The kill comes first and the chest break last, so the closing shot can hold both piles of
         // drops in one frame while the hotbar stays empty.
         ClientGameTestPlayerActions.attackEntity(context, huskId.get());
@@ -975,8 +944,7 @@ public final class TelekinesisShowcase {
                     checkCount(player, Items.EMERALD, 0);
                     checkCount(player, Items.IRON_SWORD, 0);
                 });
-        ClientGameTestWaits.holdFor(context, AFTER_MILLIS);
-        ClientGameTestStages.endStage(context, id, HOLD_AFTER_END_TICKS);
+        ClientGameTestStages.endStage(context, id);
         context.runOnClient(client -> client.player.connection.sendCommand("telekinesis enable"));
         ClientGameTestWaits.waitForServer(
                 context,
@@ -1017,9 +985,8 @@ public final class TelekinesisShowcase {
         emptyHand(context);
         ClientGameTestPlayerActions.lookAtBlock(context, NETHER_BED_FOOT);
         final String id = "telekinesis.nether_bed";
-        caption(context, id);
         ClientGameTestStages.markStage(id);
-        ClientGameTestWaits.holdFor(context, BEFORE_MILLIS);
+        caption(context, id);
         ClientGameTestPlayerActions.useOnBlock(context, NETHER_BED_FOOT);
         ClientGameTestWaits.waitForServer(
                 context,
@@ -1040,8 +1007,7 @@ public final class TelekinesisShowcase {
                                     .isEmpty(),
                             "No drop of the bed's blast may stay in the world");
                 });
-        ClientGameTestWaits.holdFor(context, AFTER_MILLIS);
-        ClientGameTestStages.endStage(context, id, HOLD_AFTER_END_TICKS);
+        ClientGameTestStages.endStage(context, id);
     }
 
     /**
@@ -1203,7 +1169,6 @@ public final class TelekinesisShowcase {
         final String[] text = CAPTIONS.get(id);
         check(text != null, "No caption is recorded for stage " + id);
         ClientGameTestRecorder.showStep(context, id, text[0], text[1]);
-        context.waitTicks(CAPTION_LEAD_TICKS);
     }
 
     private static Map<String, String[]> loadCaptions() {
