@@ -168,6 +168,10 @@ public final class TelekinesisShowcase {
     private static final Map<String, String[]> CAPTIONS = loadCaptions();
 
     private static final int LOAD_TIMEOUT_TICKS = 2400;
+
+    /** In chunks. From the first stage it reaches past the view of the furthest one. */
+    private static final int LOADED_DISTANCE = 32;
+
     private static final int ACTION_TIMEOUT_TICKS = 200;
 
     /** Ticks a block may take to break before the stage fails. */
@@ -178,7 +182,11 @@ public final class TelekinesisShowcase {
     private TelekinesisShowcase() {}
 
     public static Properties serverProperties() {
-        return ClientGameTestServers.flatServerProperties();
+        final Properties serverProperties = ClientGameTestServers.flatServerProperties();
+        serverProperties.setProperty("view-distance", Integer.toString(LOADED_DISTANCE));
+        // Without a graphics card one frame of this view can take longer than the watchdog waits.
+        serverProperties.setProperty("max-tick-time", "-1");
+        return serverProperties;
     }
 
     /** Builds every stage's scene before the client joins, so none of it is filmed. */
@@ -218,6 +226,7 @@ public final class TelekinesisShowcase {
                     // film-setting: the film is in first person
                     client.options.setCameraType(CameraType.FIRST_PERSON);
                 });
+        final int filmDistance = loadEveryStage(context, server);
         try {
             mining(context, server);
             chest(context, server);
@@ -232,6 +241,8 @@ public final class TelekinesisShowcase {
             respawnAnchor(context, server);
             fullInventory(context, server);
             turnedOff(context, server);
+            // The Nether only has to load what its one stage shows.
+            setRenderDistance(context, filmDistance, true);
             netherBed(context, server);
         } finally {
             server.runOnServer(
@@ -244,6 +255,39 @@ public final class TelekinesisShowcase {
                         client.options.fov().set(NORMAL_FOV);
                     });
         }
+    }
+
+    /**
+     * Loads the whole row of stages from the first one, and returns the distance the film shows.
+     */
+    private static int loadEveryStage(
+            final ClientGameTestContext context, final TestDedicatedServerContext server) {
+        ClientGameTestStages.allowSettingForTake(
+                context, "renderDistance", "Load every stage before the first one starts");
+        final int filmDistance =
+                context.computeOnClient(client -> client.options.renderDistance().get());
+        final Vec3 first = new Vec3(MINING_X + 0.5D, STAND_Y, NEAR_Z);
+        server.runOnServer(
+                minecraftServer -> player(minecraftServer).teleportTo(first.x, first.y, first.z));
+        context.waitFor(
+                client -> client.player.position().distanceTo(first) < 1.0D, LOAD_TIMEOUT_TICKS);
+        setRenderDistance(context, LOADED_DISTANCE, true);
+        ClientGameTestWaits.waitForWholeView(context, SETTLE_TICKS, LOAD_TIMEOUT_TICKS);
+        // Not broadcast, so the server keeps sending the larger area.
+        setRenderDistance(context, filmDistance, false);
+        return filmDistance;
+    }
+
+    private static void setRenderDistance(
+            final ClientGameTestContext context, final int chunks, final boolean tellServer) {
+        context.runOnClient(
+                client -> {
+                    // film-setting: loads more than the film shows, so no chunk arrives on film
+                    client.options.renderDistance().set(chunks);
+                    if (tellServer) {
+                        client.options.broadcastOptions();
+                    }
+                });
     }
 
     /**
