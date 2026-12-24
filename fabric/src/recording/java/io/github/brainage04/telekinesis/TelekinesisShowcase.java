@@ -150,7 +150,6 @@ public final class TelekinesisShowcase {
     private static final int WALL_Z = 1;
 
     private static final float NORTH = 180.0F;
-    private static final int RENDER_DISTANCE = 12;
     private static final int NORMAL_FOV = 70;
     private static final int BLAST_FOV = 45;
 
