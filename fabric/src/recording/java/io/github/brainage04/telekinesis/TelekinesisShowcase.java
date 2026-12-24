@@ -655,8 +655,8 @@ public final class TelekinesisShowcase {
      */
     private static void uncreditedKill(
             final ClientGameTestContext context, final TestDedicatedServerContext server) {
-        final Vec3 huskAt = new Vec3(GOLEM_X - 1.0D, STAND_Y, 2.0D);
-        final BlockPos golemOn = new BlockPos(GOLEM_X + 1, FLOOR_Y, 5);
+        final Vec3 huskAt = new Vec3(GOLEM_X - 0.2D, STAND_Y, 3.0D);
+        final BlockPos golemOn = new BlockPos(GOLEM_X + 1, FLOOR_Y, 4);
         prepare(
                 context,
                 server,
@@ -764,7 +764,7 @@ public final class TelekinesisShowcase {
                     final ServerLevel level = player.level();
                     final ArmorStand stand = new ArmorStand(level, standAt.x, standAt.y, standAt.z);
                     stand.setItemSlot(EquipmentSlot.HEAD, new ItemStack(Items.IRON_HELMET));
-                    stand.setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(Items.DIAMOND_SWORD));
+                    stand.setItemSlot(EquipmentSlot.CHEST, new ItemStack(Items.IRON_CHESTPLATE));
                     check(level.addFreshEntity(stand), "The stand stage needs its armour stand");
                     standId.set(stand.getId());
                     player.getInventory().setItem(0, new ItemStack(Items.IRON_SWORD));
@@ -788,7 +788,7 @@ public final class TelekinesisShowcase {
                     final ServerPlayer player = player(minecraftServer);
                     checkCount(player, Items.ARMOR_STAND, 1);
                     checkCount(player, Items.IRON_HELMET, 1);
-                    checkCount(player, Items.DIAMOND_SWORD, 1);
+                    checkCount(player, Items.IRON_CHESTPLATE, 1);
                     checkNoItemsAt(player.level(), STAND_X);
                 });
         ClientGameTestStages.endStage(context, id);
@@ -986,7 +986,7 @@ public final class TelekinesisShowcase {
         // The chest breaks from the edge of reach, so its scattered contents land well outside the
         // player's pickup range; a break closer than that lets vanilla collect the emeralds.
         final BlockPos chest = new BlockPos(OFF_X + 3, STAND_Y, 2);
-        final Vec3 huskAt = new Vec3(OFF_X - 1.5D, STAND_Y, 2.5D);
+        final Vec3 huskAt = new Vec3(OFF_X - 0.8D, STAND_Y, 2.5D);
         final Vec3 bothDrops = new Vec3(OFF_X + 1.0D, STAND_Y + 0.5D, 2.5D);
         final AtomicInteger huskId = new AtomicInteger();
         prepare(

@@ -13,7 +13,7 @@
   },
   "telekinesis.mob": {
     "title": "Killing a mob",
-    "subtitle": "The husk's loot, sword and XP go to its killer"
+    "subtitle": "The husk's sword and XP go to its killer"
   },
   "telekinesis.credited_kill": {
     "title": "Killed after your hit",
@@ -29,7 +29,7 @@
   },
   "telekinesis.armour_stand": {
     "title": "Breaking an armour stand",
-    "subtitle": "The stand, helmet and sword come to you"
+    "subtitle": "The stand and its armour come to you"
   },
   "telekinesis.chest_cart": {
     "title": "Breaking a chest minecart",

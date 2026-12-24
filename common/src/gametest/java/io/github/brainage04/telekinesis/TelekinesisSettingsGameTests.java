@@ -113,6 +113,9 @@ public final class TelekinesisSettingsGameTests {
             checkNamesTheModOnce(fixture);
             checkUsages(fixture, PLAYER_USAGES);
             checkUsages(fixture, OPERATOR_USAGES);
+            check(
+                    fixture.received("/telekinesis config reload - re-read the settings files"),
+                    "The reload line must say what it does, got " + fixture.messageTexts());
 
             final CommandSourceStack console =
                     helper.getLevel().getServer().createCommandSourceStack();
@@ -306,7 +309,6 @@ public final class TelekinesisSettingsGameTests {
                 "Expected the hint \"" + hint + "\" on " + fixture.messageTexts());
     }
 
-    /** Each usage starts exactly one line of the help. */
     private static void checkUsages(final GameTestPlayer fixture, final List<String> usages) {
         for (final String usage : usages) {
             final long lines =
