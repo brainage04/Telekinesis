@@ -37,9 +37,9 @@ public final class TelekinesisCommand {
                             "Only for you. The server's setting comes first.")
                     .operatorCommand("/telekinesis config", "show the server settings")
                     .operatorCommand(
-                            "/telekinesis config enabled <enable|disable|toggle>",
+                            "/telekinesis config enabled <enable|disable>",
                             "for everyone",
-                            "Turns Telekinesis on or off for the whole server.")
+                            "Turns Telekinesis on or off for the whole server. toggle switches it.")
                     .operatorCommand(
                             "/telekinesis config reload",
                             "re-read the settings files",
