@@ -116,7 +116,7 @@ public final class TelekinesisShowcase {
     /** Steps back far enough that both the chest's and the mob's scattered drops fit one frame. */
     private static final int BOTH_DROPS_STEP_BACK_TICKS = 15;
 
-    private static final int LOOT_STEP_TICKS = 10;
+    private static final int LOOT_STEP_TICKS = 4;
 
     /** Lasts in the lava for as long as the stage takes to set up. */
     private static final float HUSK_SETUP_HEALTH = 1000.0F;
@@ -656,7 +656,8 @@ public final class TelekinesisShowcase {
      */
     private static void uncreditedKill(
             final ClientGameTestContext context, final TestDedicatedServerContext server) {
-        final Vec3 huskAt = new Vec3(GOLEM_X - 0.2D, STAND_Y, 3.0D);
+        // In front of the golem, which would otherwise hide the sword that the caption is about.
+        final Vec3 huskAt = new Vec3(GOLEM_X + 0.1D, STAND_Y, 5.2D);
         final BlockPos golemOn = new BlockPos(GOLEM_X + 1, FLOOR_Y, 4);
         prepare(
                 context,
