@@ -681,7 +681,7 @@ public final class TelekinesisShowcase {
                         client.level.getEntitiesOfClass(Husk.class, siteBox(GOLEM_X)).stream()
                                 .allMatch(Husk::isDeadOrDying),
                 ACTION_TIMEOUT_TICKS);
-        context.waitTicks(PICKUP_DELAY_TICKS);
+        ClientGameTestStages.hold(context, PICKUP_DELAY_TICKS);
         ClientGameTestWaits.waitForServer(
                 context,
                 server,
