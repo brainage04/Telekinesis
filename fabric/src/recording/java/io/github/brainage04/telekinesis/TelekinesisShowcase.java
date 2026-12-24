@@ -117,6 +117,12 @@ public final class TelekinesisShowcase {
 
     private static final int LOOT_STEP_TICKS = 10;
 
+    /** Lasts in the lava for as long as the stage takes to set up. */
+    private static final float HUSK_SETUP_HEALTH = 1000.0F;
+
+    /** Survives the opening second in the lava and the punch, but not the lava after it. */
+    private static final float HUSK_STAGE_HEALTH = 26.0F;
+
     /** With the step back, longer than the 10 ticks before a player may pick up a new item. */
     private static final int OFF_PICKUP_TICKS = 8;
 
@@ -592,13 +598,14 @@ public final class TelekinesisShowcase {
                 player -> {
                     final ServerLevel level = player.level();
                     // A one-block lava basin the husk stands in, walled in stone so the lava stays
-                    // put. Its health carries it past the punch; the lava finishes it.
+                    // put. The lava finishes it after the punch.
                     level.setBlockAndUpdate(pool, Blocks.LAVA.defaultBlockState());
                     for (Direction side : Direction.Plane.HORIZONTAL) {
                         level.setBlockAndUpdate(
                                 pool.relative(side), Blocks.STONE.defaultBlockState());
                     }
-                    final Husk husk = spawnHusk(level, huskAt, Items.DIAMOND_SWORD, 44.0F);
+                    final Husk husk =
+                            spawnHusk(level, huskAt, Items.DIAMOND_SWORD, HUSK_SETUP_HEALTH);
                     huskId.set(husk.getId());
                     player.getInventory().setItem(0, new ItemStack(Items.DIAMOND_SWORD));
                 });
@@ -606,6 +613,13 @@ public final class TelekinesisShowcase {
                 client ->
                         !client.level.getEntitiesOfClass(Husk.class, siteBox(CREDITED_X)).isEmpty(),
                 LOAD_TIMEOUT_TICKS);
+        server.runOnServer(
+                minecraftServer -> {
+                    if (minecraftServer.overworld().getEntity(huskId.get())
+                            instanceof final Husk husk) {
+                        husk.setHealth(HUSK_STAGE_HEALTH);
+                    }
+                });
         final String id = "telekinesis.credited_kill";
         ClientGameTestStages.markStage(id);
         caption(context, id);
