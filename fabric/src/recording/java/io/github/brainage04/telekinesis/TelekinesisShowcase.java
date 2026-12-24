@@ -3,6 +3,7 @@ package io.github.brainage04.telekinesis;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
+import io.github.brainage04.minecraftmodconventions.ClientGameTestCommands;
 import io.github.brainage04.minecraftmodconventions.ClientGameTestPlayerActions;
 import io.github.brainage04.minecraftmodconventions.ClientGameTestRecorder;
 import io.github.brainage04.minecraftmodconventions.ClientGameTestServers;
@@ -25,6 +26,7 @@ import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.Consumer;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestDedicatedServerContext;
+import net.minecraft.SharedConstants;
 import net.minecraft.client.CameraType;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.core.BlockPos;
@@ -38,9 +40,8 @@ import net.minecraft.server.level.ParticleStatus;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.permissions.PermissionSet;
+import net.minecraft.server.players.NameAndId;
 import net.minecraft.util.RandomSource;
-import net.minecraft.world.effect.MobEffectInstance;
-import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.EquipmentSlot;
@@ -139,9 +140,6 @@ public final class TelekinesisShowcase {
      */
     private static final double BLAST_STAND_Z = -1.0D;
 
-    /** The tick a lit TNT is given, so the player can step back before it blows. */
-    private static final int TNT_FUSE_TICKS = 60;
-
     private static final int NETHER_FLOOR_Y = 200;
     private static final BlockPos NETHER_BED_FOOT = new BlockPos(0, NETHER_FLOOR_Y + 1, -6);
 
@@ -165,10 +163,10 @@ public final class TelekinesisShowcase {
     private static final int NORMAL_FOV = 70;
     private static final int BLAST_FOV = 45;
 
-    /** Ticks the blast stages' resistance lasts, which a real player's armour would have bought. */
-    private static final int BLAST_RESISTANCE_TICKS = 20 * 60;
-
-    private static final int BLAST_RESISTANCE_AMPLIFIER = 3;
+    private static final int BLAST_PROTECTION_LEVEL = 4;
+    private static final int CLICK_TICKS = SharedConstants.TICKS_PER_SECOND / 5;
+    private static final int COMMAND_VISIBLE_TICKS = 8;
+    private static final int COMMAND_RESULT_TICKS = 4;
 
     private static final int LEAF_DECAY_TICK_SPEED = 300;
     private static final int SETTLE_TICKS = 15;
@@ -215,7 +213,13 @@ public final class TelekinesisShowcase {
                         minecraftServer -> {
                             final boolean enabled = TelekinesisConfigManager.config().enabled();
                             TelekinesisConfigManager.setEnabled(true);
-                            TelekinesisPlayerSettings.setEnabled(player(minecraftServer), true);
+                            final ServerPlayer player = player(minecraftServer);
+                            TelekinesisPlayerSettings.setEnabled(player, true);
+                            minecraftServer
+                                    .getPlayerList()
+                                    .op(
+                                            new NameAndId(
+                                                    player.getUUID(), player.getScoreboardName()));
                             return enabled;
                         });
         context.runOnClient(
@@ -400,25 +404,17 @@ public final class TelekinesisShowcase {
         ClientGameTestStages.markStage(id);
         ClientGameTestWaits.holdFor(context, BEFORE_MILLIS);
         fellTree(context, logs);
+        // Leaves take minutes to decay, so the player speeds it up on camera.
+        type(context, "gamerule random_tick_speed " + LEAF_DECAY_TICK_SPEED);
         // No walk-out: stand where the trunk was and look straight up at the leaves coming down.
         ClientGameTestPlayerActions.lookStraightUp(context);
-        server.runOnServer(
-                minecraftServer ->
-                        command(
-                                minecraftServer,
-                                "gamerule random_tick_speed " + LEAF_DECAY_TICK_SPEED));
         final AABB canopy = new AABB(TREE_X - 4, STAND_Y, -4, TREE_X + 5, STAND_Y + 10, 5);
-        try {
-            context.waitFor(
-                    client ->
-                            client.level
-                                    .getBlockStates(canopy)
-                                    .noneMatch(state -> state.is(Blocks.OAK_LEAVES)),
-                    BREAK_TIMEOUT_TICKS);
-        } finally {
-            server.runOnServer(
-                    minecraftServer -> command(minecraftServer, "gamerule random_tick_speed 3"));
-        }
+        context.waitFor(
+                client ->
+                        client.level
+                                .getBlockStates(canopy)
+                                .noneMatch(state -> state.is(Blocks.OAK_LEAVES)),
+                BREAK_TIMEOUT_TICKS);
         server.runOnServer(
                 minecraftServer -> {
                     final ServerPlayer player = player(minecraftServer);
@@ -434,6 +430,8 @@ public final class TelekinesisShowcase {
                 });
         ClientGameTestWaits.holdFor(context, AFTER_MILLIS);
         ClientGameTestStages.endStage(context, id, HOLD_AFTER_END_TICKS);
+        server.runOnServer(
+                minecraftServer -> command(minecraftServer, "gamerule random_tick_speed 3"));
     }
 
     /**
@@ -719,10 +717,10 @@ public final class TelekinesisShowcase {
         ClientGameTestStages.markStage(id);
         ClientGameTestWaits.holdFor(context, BEFORE_MILLIS);
         // An armour stand breaks on the second punch, which has to land within five ticks of the
-        // first (ArmorStand.java:330), so a player double-clicks it.
+        // first (ArmorStand.java:330), so a player double-clicks it, here at five clicks a second.
         ClientGameTestPlayerActions.requireLookingAtEntity(context, standId.get());
         context.getInput().pressKey(options -> options.keyAttack);
-        context.waitTicks(2);
+        context.waitTicks(CLICK_TICKS - 1);
         ClientGameTestPlayerActions.requireLookingAtEntity(context, standId.get());
         context.getInput().pressKey(options -> options.keyAttack);
         context.waitFor(
@@ -934,15 +932,11 @@ public final class TelekinesisShowcase {
         ClientGameTestWaits.waitForServer(
                 context,
                 server,
-                minecraftServer -> {
-                    final List<PrimedTnt> primed =
-                            minecraftServer
-                                    .overworld()
-                                    .getEntitiesOfClass(PrimedTnt.class, siteBox(TNT_X));
-                    primed.forEach(
-                            entity -> entity.setFuse(Math.min(entity.getFuse(), TNT_FUSE_TICKS)));
-                    return !primed.isEmpty();
-                },
+                minecraftServer ->
+                        !minecraftServer
+                                .overworld()
+                                .getEntitiesOfClass(PrimedTnt.class, siteBox(TNT_X))
+                                .isEmpty(),
                 ACTION_TIMEOUT_TICKS,
                 "the player's flint and steel primes the TNT");
         // Back away from the blast while the fuse burns down.
@@ -987,17 +981,7 @@ public final class TelekinesisShowcase {
                                     .defaultBlockState()
                                     .setValue(RespawnAnchorBlock.CHARGE, 4));
                     emeraldChest(level, chest);
-                    // The anchor's blast at arm's length would kill an unarmoured player; a player
-                    // wearing armour would live, and this keeps the stage on camera without plating
-                    // the player.
-                    player.addEffect(
-                            new MobEffectInstance(
-                                    MobEffects.RESISTANCE,
-                                    BLAST_RESISTANCE_TICKS,
-                                    BLAST_RESISTANCE_AMPLIFIER,
-                                    false,
-                                    false,
-                                    false));
+                    wearBlastArmour(player);
                 });
         emptyHand(context);
         final String id = "telekinesis.respawn_anchor";
@@ -1102,7 +1086,7 @@ public final class TelekinesisShowcase {
         caption(context, id);
         ClientGameTestStages.markStage(id);
         ClientGameTestWaits.holdFor(context, BEFORE_MILLIS);
-        context.runOnClient(client -> client.player.connection.sendCommand("telekinesis disable"));
+        type(context, "telekinesis disable");
         ClientGameTestWaits.waitForServer(
                 context,
                 server,
@@ -1165,14 +1149,7 @@ public final class TelekinesisShowcase {
                     final ServerLevel nether = minecraftServer.getLevel(Level.NETHER);
                     check(nether != null, "The test server must have a Nether");
                     resetPlayer(player);
-                    player.addEffect(
-                            new MobEffectInstance(
-                                    MobEffects.RESISTANCE,
-                                    BLAST_RESISTANCE_TICKS,
-                                    BLAST_RESISTANCE_AMPLIFIER,
-                                    false,
-                                    false,
-                                    false));
+                    wearBlastArmour(player);
                     player.teleportTo(
                             nether, stand.x, stand.y, stand.z, Set.of(), NORTH, 0.0F, true);
                 });
@@ -1312,6 +1289,31 @@ public final class TelekinesisShowcase {
         husk.setHealth(health);
         check(level.addFreshEntity(husk), "The husk must spawn");
         return husk;
+    }
+
+    /** The blasts would kill a player without armour, and the armour bar shows why this one lives. */
+    private static void wearBlastArmour(final ServerPlayer player) {
+        for (final Map.Entry<EquipmentSlot, Item> piece :
+                Map.of(
+                                EquipmentSlot.HEAD, Items.DIAMOND_HELMET,
+                                EquipmentSlot.CHEST, Items.DIAMOND_CHESTPLATE,
+                                EquipmentSlot.LEGS, Items.DIAMOND_LEGGINGS,
+                                EquipmentSlot.FEET, Items.DIAMOND_BOOTS)
+                        .entrySet()) {
+            final ItemStack stack = new ItemStack(piece.getValue());
+            stack.enchant(
+                    enchantment(player.level(), Enchantments.BLAST_PROTECTION),
+                    BLAST_PROTECTION_LEVEL);
+            player.setItemSlot(piece.getKey(), stack);
+        }
+    }
+
+    private static void type(final ClientGameTestContext context, final String command) {
+        ClientGameTestStages.hold(
+                () -> {
+                    ClientGameTestCommands.typeCommand(context, command, COMMAND_VISIBLE_TICKS);
+                    context.waitTicks(COMMAND_RESULT_TICKS);
+                });
     }
 
     private static void emptyHand(final ClientGameTestContext context) {
