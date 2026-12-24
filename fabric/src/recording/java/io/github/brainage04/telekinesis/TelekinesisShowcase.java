@@ -3,6 +3,7 @@ package io.github.brainage04.telekinesis;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
+import com.mojang.blaze3d.platform.InputConstants;
 import io.github.brainage04.minecraftmodconventions.ClientGameTestCommands;
 import io.github.brainage04.minecraftmodconventions.ClientGameTestPlayerActions;
 import io.github.brainage04.minecraftmodconventions.ClientGameTestRecorder;
@@ -28,6 +29,7 @@ import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestDedicatedServerContext;
 import net.minecraft.SharedConstants;
 import net.minecraft.client.CameraType;
+import net.minecraft.client.gui.screens.inventory.InventoryScreen;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -46,7 +48,6 @@ import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.ai.attributes.AttributeInstance;
 import net.minecraft.world.entity.ai.attributes.Attributes;
-import net.minecraft.world.entity.animal.golem.IronGolem;
 import net.minecraft.world.entity.decoration.ArmorStand;
 import net.minecraft.world.entity.decoration.ItemFrame;
 import net.minecraft.world.entity.item.ItemEntity;
@@ -114,6 +115,11 @@ public final class TelekinesisShowcase {
     /** Steps back far enough that both the chest's and the mob's scattered drops fit one frame. */
     private static final int BOTH_DROPS_STEP_BACK_TICKS = 15;
 
+    private static final int LOOT_STEP_TICKS = 10;
+
+    /** With the step back, longer than the 10 ticks before a player may pick up a new item. */
+    private static final int OFF_PICKUP_TICKS = 8;
+
     /** Vanilla gives a new item 10 ticks before a player may pick it up; wait past that. */
     private static final int PICKUP_DELAY_TICKS = 30;
 
@@ -162,7 +168,7 @@ public final class TelekinesisShowcase {
     private static final int COMMAND_VISIBLE_TICKS = 8;
     private static final int COMMAND_RESULT_TICKS = 4;
 
-    private static final int LEAF_DECAY_TICK_SPEED = 300;
+    private static final int LEAF_DECAY_TICK_SPEED = 600;
     private static final int SETTLE_TICKS = 15;
     private static final int STEP_BACK_TICKS = 7;
 
@@ -459,7 +465,11 @@ public final class TelekinesisShowcase {
                                     + " apple");
                     checkNoItemsAt(player.level(), TREE_X);
                 });
+        // The film shows what the leaves dropped.
+        context.getInput().pressKey(options -> options.keyInventory);
+        context.waitForScreen(InventoryScreen.class);
         ClientGameTestStages.endStage(context, id);
+        context.getInput().pressKey(InputConstants.KEY_ESCAPE);
         server.runOnServer(
                 minecraftServer -> command(minecraftServer, "gamerule random_tick_speed 3"));
     }
@@ -623,47 +633,27 @@ public final class TelekinesisShowcase {
      */
     private static void uncreditedKill(
             final ClientGameTestContext context, final TestDedicatedServerContext server) {
-        // The husk stands in the foreground and the golem comes in from behind it, so the kill, the
-        // dying husk and the sword it leaves on the ground all stay in view.
         final Vec3 huskAt = new Vec3(GOLEM_X - 1.0D, STAND_Y, 2.0D);
-        final Vec3 golemAt = new Vec3(GOLEM_X + 2.0D, STAND_Y, 1.5D);
+        final BlockPos golemOn = new BlockPos(GOLEM_X + 1, FLOOR_Y, 5);
         prepare(
                 context,
                 server,
                 GOLEM_X,
                 FAR_Z,
                 NORMAL_FOV,
-                huskAt.add(0.0D, 1.0D, 0.0D),
+                Vec3.atBottomCenterOf(golemOn.above()),
                 player -> {
-                    final ServerLevel level = player.level();
-                    spawnHusk(level, huskAt, Items.DIAMOND_SWORD, 4.0F);
-                    final IronGolem golem =
-                            EntityTypes.IRON_GOLEM.create(level, EntitySpawnReason.COMMAND);
-                    check(golem != null, "The uncredited kill stage needs its golem");
-                    // A player-made golem never turns on the player, only on the husk it sees.
-                    golem.setPlayerCreated(true);
-                    golem.setPersistenceRequired();
-                    // It would kill the husk before the stage starts.
-                    golem.setNoAi(true);
-                    golem.snapTo(golemAt.x, golemAt.y, golemAt.z, 0.0F, 0.0F);
-                    level.addFreshEntity(golem);
+                    spawnHusk(player.level(), huskAt, Items.DIAMOND_SWORD, 4.0F);
+                    player.getInventory().setItem(0, new ItemStack(Items.IRON_GOLEM_SPAWN_EGG));
                 });
         context.waitFor(
-                client ->
-                        !client.level.getEntitiesOfClass(Husk.class, siteBox(GOLEM_X)).isEmpty()
-                                && !client.level
-                                        .getEntitiesOfClass(IronGolem.class, siteBox(GOLEM_X))
-                                        .isEmpty(),
+                client -> !client.level.getEntitiesOfClass(Husk.class, siteBox(GOLEM_X)).isEmpty(),
                 LOAD_TIMEOUT_TICKS);
-        server.runOnServer(
-                minecraftServer ->
-                        minecraftServer
-                                .overworld()
-                                .getEntitiesOfClass(IronGolem.class, siteBox(GOLEM_X))
-                                .forEach(golem -> golem.setNoAi(false)));
         final String id = "telekinesis.uncredited_kill";
         ClientGameTestStages.markStage(id);
         caption(context, id);
+        ClientGameTestPlayerActions.useOnBlock(context, golemOn);
+        ClientGameTestPlayerActions.lookAt(context, huskAt.add(0.0D, 1.0D, 0.0D));
         context.waitFor(
                 client ->
                         client.level.getEntitiesOfClass(Husk.class, siteBox(GOLEM_X)).stream()
@@ -682,6 +672,8 @@ public final class TelekinesisShowcase {
                 },
                 ACTION_TIMEOUT_TICKS,
                 "the golem's kill leaves the husk's sword on the ground");
+        // A few steps closer to the loot, and still out of reach of it.
+        context.getInput().holdKeyFor(options -> options.keyUp, LOOT_STEP_TICKS);
         server.runOnServer(
                 minecraftServer -> {
                     final ServerPlayer player = player(minecraftServer);
@@ -1010,7 +1002,7 @@ public final class TelekinesisShowcase {
         mine(context, server, chest);
         ClientGameTestPlayerActions.lookAt(context, bothDrops);
         context.getInput().holdKeyFor(options -> options.keyDown, BOTH_DROPS_STEP_BACK_TICKS);
-        context.waitTicks(PICKUP_DELAY_TICKS);
+        context.waitTicks(OFF_PICKUP_TICKS);
         ClientGameTestWaits.waitForServer(
                 context,
                 server,
@@ -1149,6 +1141,8 @@ public final class TelekinesisShowcase {
                     client.player.getInventory().setSelectedSlot(0);
                 });
         drawWholeView(context);
+        // The TPS on screen covers the last second, and setting up a stage can take one long tick.
+        context.waitTicks(SharedConstants.TICKS_PER_SECOND);
         ClientGameTestPlayerActions.lookAt(context, firstLook);
     }
 
