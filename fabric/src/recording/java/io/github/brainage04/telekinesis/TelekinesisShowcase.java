@@ -624,7 +624,6 @@ public final class TelekinesisShowcase {
         ClientGameTestStages.markStage(id);
         caption(context, id);
         ClientGameTestPlayerActions.attackEntity(context, huskId.get());
-        // Away from the lava until the husk dies, which also shows the loot coming from a distance.
         context.getInput().holdKey(options -> options.keyDown);
         try {
             context.waitFor(
