@@ -56,7 +56,18 @@ public final class TelekinesisSettingsGameTests {
                         status,
                         "Server: disabled. Personal preference: enabled. Effective state: disabled.");
             }
-            expect(fixture, source, "help", "Player commands:");
+            expect(
+                    fixture,
+                    source,
+                    "help",
+                    """
+                    Player commands:
+                    /telekinesis status – show server, personal, and effective states
+                    /telekinesis <enable|disable|toggle> – change your persistent preference
+                    /telekinesis config – settings for operators and world owners""");
+            check(
+                    fixture.messageTexts().size() == 1,
+                    "One answer must name the mod once, got " + fixture.messageTexts());
             expectRejected(source, "config enabled enable");
             check(
                     !TelekinesisConfigManager.config().enabled(),

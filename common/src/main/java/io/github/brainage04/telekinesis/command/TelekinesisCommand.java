@@ -180,13 +180,13 @@ public final class TelekinesisCommand {
     }
 
     private static int showHelp(final CommandSourceStack source) {
-        FEEDBACK.neutral(source, "Player commands:");
-        FEEDBACK.neutral(
-                source, "/telekinesis status – show server, personal, and effective states");
-        FEEDBACK.neutral(
-                source, "/telekinesis <enable|disable|toggle> – change your persistent preference");
-        FEEDBACK.neutral(source, "/telekinesis config – settings for operators and world owners");
-        return 1;
+        return FEEDBACK.neutral(
+                source,
+                """
+                Player commands:
+                /telekinesis status – show server, personal, and effective states
+                /telekinesis <enable|disable|toggle> – change your persistent preference
+                /telekinesis config – settings for operators and world owners""");
     }
 
     private static String state(final boolean enabled) {
