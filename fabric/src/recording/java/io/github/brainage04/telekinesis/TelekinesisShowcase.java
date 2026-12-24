@@ -623,9 +623,9 @@ public final class TelekinesisShowcase {
         final String id = "telekinesis.credited_kill";
         ClientGameTestStages.markStage(id);
         caption(context, id);
-        ClientGameTestPlayerActions.requireLookingAtEntity(context, huskId.get());
-        // Letting go is the stage's last input, which may not lie long before its end (R18).
-        context.getInput().holdKey(options -> options.keyAttack);
+        ClientGameTestPlayerActions.attackEntity(context, huskId.get());
+        // Away from the lava until the husk dies, which also shows the loot coming from a distance.
+        context.getInput().holdKey(options -> options.keyDown);
         try {
             context.waitFor(
                     client ->
@@ -636,7 +636,7 @@ public final class TelekinesisShowcase {
                                     .allMatch(Husk::isDeadOrDying),
                     BREAK_TIMEOUT_TICKS);
         } finally {
-            context.getInput().releaseKey(options -> options.keyAttack);
+            context.getInput().releaseKey(options -> options.keyDown);
         }
         server.runOnServer(
                 minecraftServer -> {
