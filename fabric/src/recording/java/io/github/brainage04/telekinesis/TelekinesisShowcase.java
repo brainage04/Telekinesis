@@ -36,7 +36,6 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.data.worldgen.features.TreeFeatures;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.MinecraftServer;
-import net.minecraft.server.level.ParticleStatus;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.permissions.PermissionSet;
@@ -183,9 +182,7 @@ public final class TelekinesisShowcase {
     private TelekinesisShowcase() {}
 
     public static Properties serverProperties() {
-        final Properties serverProperties = ClientGameTestServers.flatServerProperties();
-        serverProperties.setProperty("view-distance", Integer.toString(RENDER_DISTANCE));
-        return serverProperties;
+        return ClientGameTestServers.flatServerProperties();
     }
 
     /** Builds every stage's scene before the client joins, so none of it is filmed. */
@@ -216,13 +213,6 @@ public final class TelekinesisShowcase {
                         });
         context.runOnClient(
                 client -> {
-                    // film-setting: the stages are filmed out to the horizon
-                    client.options.renderDistance().set(RENDER_DISTANCE);
-                    // The server only sends chunks out to the render distance the client last told
-                    // it.
-                    client.options.broadcastOptions();
-                    // film-setting: fewer particles keep the drops in view
-                    client.options.particles().set(ParticleStatus.DECREASED);
                     // film-setting: a section that was just built must not fade in on film
                     client.options.chunkSectionFadeInTime().set(0.0D);
                     // film-setting: no section may blink out when the player moves
@@ -1024,8 +1014,7 @@ public final class TelekinesisShowcase {
                     client.options.fov().set(BLAST_FOV);
                     client.gui.hud.getChat().clearMessages(false);
                 });
-        ClientGameTestWaits.waitForChunkWindow(context, RENDER_DISTANCE - 2, LOAD_TIMEOUT_TICKS);
-        ClientGameTestWaits.waitForRenderSettled(context, SETTLE_TICKS, LOAD_TIMEOUT_TICKS);
+        ClientGameTestWaits.waitForWholeView(context, SETTLE_TICKS, LOAD_TIMEOUT_TICKS);
         emptyHand(context);
         ClientGameTestPlayerActions.lookAtBlock(context, NETHER_BED_FOOT);
         final String id = "telekinesis.nether_bed";
@@ -1106,8 +1095,7 @@ public final class TelekinesisShowcase {
                     // The server does not send the selected slot; the stage's tool is in slot 0.
                     client.player.getInventory().setSelectedSlot(0);
                 });
-        ClientGameTestWaits.waitForChunkWindow(context, RENDER_DISTANCE - 2, LOAD_TIMEOUT_TICKS);
-        ClientGameTestWaits.waitForRenderSettled(context, SETTLE_TICKS, LOAD_TIMEOUT_TICKS);
+        ClientGameTestWaits.waitForWholeView(context, SETTLE_TICKS, LOAD_TIMEOUT_TICKS);
         ClientGameTestPlayerActions.lookAt(context, firstLook);
     }
 
