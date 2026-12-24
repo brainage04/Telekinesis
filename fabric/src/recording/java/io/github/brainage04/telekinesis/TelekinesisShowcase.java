@@ -1149,7 +1149,9 @@ public final class TelekinesisShowcase {
         return husk;
     }
 
-    /** The blasts would kill a player without armour, and the armour bar shows why this one lives. */
+    /**
+     * The blasts would kill a player without armour, and the armour bar shows why this one lives.
+     */
     private static void wearBlastArmour(final ServerPlayer player) {
         for (final Map.Entry<EquipmentSlot, Item> piece :
                 Map.of(

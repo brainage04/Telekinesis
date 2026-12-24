@@ -48,17 +48,9 @@ public final class TelekinesisSettingsGameTests {
             expect(fixture, source, "toggle", preference + "Off.");
 
             TelekinesisConfigManager.setEnabled(false);
-            expect(
-                    fixture,
-                    source,
-                    "enable",
-                    preference + "On. It is turned off on this server.");
+            expect(fixture, source, "enable", preference + "On. It is turned off on this server.");
             for (String status : new String[] {"", "status"}) {
-                expect(
-                        fixture,
-                        source,
-                        status,
-                        "Telekinesis: Off (turned off on this server)");
+                expect(fixture, source, status, "Telekinesis: Off (turned off on this server)");
                 expectHint(fixture, "Your own setting is On");
             }
             expect(fixture, source, "disable", preference + "Off.");

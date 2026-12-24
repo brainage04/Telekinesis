@@ -133,9 +133,7 @@ public final class TelekinesisCommand {
                 source,
                 AnswerRows.create()
                         .row(
-                                Cell.onOff(
-                                                SERVER_WIDE,
-                                                TelekinesisConfigManager.config().enabled())
+                                Cell.onOff(SERVER_WIDE, TelekinesisConfigManager.config().enabled())
                                         .command("/telekinesis config enabled ")));
     }
 
