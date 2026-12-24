@@ -28,7 +28,7 @@ Telekinesis is a server-side Fabric and NeoForge mod for Minecraft 26.3 that pla
 
 ## Commands
 
-- `/telekinesis [status]` - shows the server-wide, personal and effective states
+- `/telekinesis [status]` - shows whether it is on for you, and says when the server has turned it off
 - `/telekinesis <enable|disable|toggle>` - changes your persistent preference
 - `/telekinesis help` - shows the command summary
 - `/telekinesis config [status]` - inspects the server-wide state

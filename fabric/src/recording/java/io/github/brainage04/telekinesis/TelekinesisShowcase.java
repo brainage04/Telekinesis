@@ -48,6 +48,7 @@ import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.ai.attributes.AttributeInstance;
 import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.animal.golem.IronGolem;
 import net.minecraft.world.entity.decoration.ArmorStand;
 import net.minecraft.world.entity.decoration.ItemFrame;
 import net.minecraft.world.entity.item.ItemEntity;
@@ -675,6 +676,12 @@ public final class TelekinesisShowcase {
         ClientGameTestStages.markStage(id);
         caption(context, id);
         ClientGameTestPlayerActions.useOnBlock(context, golemOn);
+        context.waitFor(
+                client ->
+                        !client.level
+                                .getEntitiesOfClass(IronGolem.class, siteBox(GOLEM_X))
+                                .isEmpty(),
+                ACTION_TIMEOUT_TICKS);
         ClientGameTestPlayerActions.lookAt(context, huskAt.add(0.0D, 1.0D, 0.0D));
         context.waitFor(
                 client ->
@@ -694,7 +701,6 @@ public final class TelekinesisShowcase {
                 },
                 ACTION_TIMEOUT_TICKS,
                 "the golem's kill leaves the husk's sword on the ground");
-        // A few steps closer to the loot, and still out of reach of it.
         context.getInput().holdKeyFor(options -> options.keyUp, LOOT_STEP_TICKS);
         server.runOnServer(
                 minecraftServer -> {

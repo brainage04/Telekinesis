@@ -117,6 +117,8 @@ public final class TelekinesisSettingsGameTests {
                     fixture.received("/telekinesis config reload - re-read the settings files"),
                     "The reload line must say what it does, got " + fixture.messageTexts());
 
+            expectAFailedServerWideSave(fixture, source);
+
             final CommandSourceStack console =
                     helper.getLevel().getServer().createCommandSourceStack();
             expectRejected(console, "disable");
@@ -288,6 +290,33 @@ public final class TelekinesisSettingsGameTests {
         } finally {
             Files.deleteIfExists(file);
             TelekinesisPlayerSettings.start(IServerPlatform.get().configDirectory());
+        }
+    }
+
+    private static void expectAFailedServerWideSave(
+            final GameTestPlayer fixture, final CommandSourceStack source) {
+        final Path file = IServerPlatform.get().configDirectory().resolve("telekinesis.json");
+        try {
+            final String saved = Files.readString(file);
+            try {
+                Files.writeString(file, "{broken");
+                check(!TelekinesisConfigManager.reload(), "A broken edit must fail to reload");
+                expectFailure(
+                        fixture,
+                        source,
+                        "config enabled disable",
+                        "Server-wide Telekinesis is Off for this session,"
+                                + " but the configuration could not be saved.");
+                check(!TelekinesisConfigManager.config().enabled(), "It applies for the session");
+                check(
+                        Files.readString(file).equals("{broken"),
+                        "A change may not overwrite the unreadable file");
+            } finally {
+                Files.writeString(file, saved);
+                check(TelekinesisConfigManager.reload(), "The restored file must load");
+            }
+        } catch (IOException exception) {
+            throw new UncheckedIOException(exception);
         }
     }
 
