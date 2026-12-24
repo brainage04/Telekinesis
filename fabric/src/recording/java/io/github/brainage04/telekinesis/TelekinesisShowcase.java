@@ -155,6 +155,7 @@ public final class TelekinesisShowcase {
     private static final float NORTH = 180.0F;
     private static final int NORMAL_FOV = 70;
     private static final int BLAST_FOV = 45;
+    private static final float LOOK_AROUND_PITCH = 20.0F;
 
     private static final int BLAST_PROTECTION_LEVEL = 4;
     private static final int CLICK_TICKS = SharedConstants.TICKS_PER_SECOND / 5;
@@ -257,6 +258,20 @@ public final class TelekinesisShowcase {
         }
     }
 
+    /** Only what the camera sees is built, so it looks all around before a stage starts. */
+    private static void drawWholeView(final ClientGameTestContext context) {
+        ClientGameTestWaits.waitForWholeView(context, SETTLE_TICKS, LOAD_TIMEOUT_TICKS);
+        for (final Direction side : Direction.Plane.HORIZONTAL) {
+            context.runOnClient(
+                    client -> {
+                        client.player.setYRot(side.toYRot());
+                        client.player.setXRot(LOOK_AROUND_PITCH);
+                    });
+            context.waitTick();
+            ClientGameTestWaits.waitForRenderSettled(context, SETTLE_TICKS, LOAD_TIMEOUT_TICKS);
+        }
+    }
+
     /**
      * Loads the whole row of stages from the first one, and returns the distance the film shows.
      */
@@ -264,6 +279,8 @@ public final class TelekinesisShowcase {
             final ClientGameTestContext context, final TestDedicatedServerContext server) {
         ClientGameTestStages.allowSettingForTake(
                 context, "renderDistance", "Load every stage before the first one starts");
+        ClientGameTestStages.allowSettingForTake(
+                context, "fov", "A blast stage zooms in on what is blown up");
         final int filmDistance =
                 context.computeOnClient(client -> client.options.renderDistance().get());
         final Vec3 first = new Vec3(MINING_X + 0.5D, STAND_Y, NEAR_Z);
@@ -1029,7 +1046,7 @@ public final class TelekinesisShowcase {
                     client.options.fov().set(BLAST_FOV);
                     client.gui.hud.getChat().clearMessages(false);
                 });
-        ClientGameTestWaits.waitForWholeView(context, SETTLE_TICKS, LOAD_TIMEOUT_TICKS);
+        drawWholeView(context);
         emptyHand(context);
         ClientGameTestPlayerActions.lookAtBlock(context, NETHER_BED_FOOT);
         final String id = "telekinesis.nether_bed";
@@ -1108,7 +1125,7 @@ public final class TelekinesisShowcase {
                     // The server does not send the selected slot; the stage's tool is in slot 0.
                     client.player.getInventory().setSelectedSlot(0);
                 });
-        ClientGameTestWaits.waitForWholeView(context, SETTLE_TICKS, LOAD_TIMEOUT_TICKS);
+        drawWholeView(context);
         ClientGameTestPlayerActions.lookAt(context, firstLook);
     }
 
