@@ -5,12 +5,19 @@ import static net.minecraft.commands.Commands.literal;
 import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
+import io.github.brainage04.brainagelib.feedback.AnswerRows;
+import io.github.brainage04.brainagelib.feedback.AnswerRows.Cell;
+import io.github.brainage04.brainagelib.feedback.AnswerRows.Link;
 import io.github.brainage04.brainagelib.feedback.ModFeedback;
+import io.github.brainage04.brainagelib.help.HelpPage;
 import io.github.brainage04.telekinesis.Telekinesis;
 import io.github.brainage04.telekinesis.config.TelekinesisConfigManager;
 import io.github.brainage04.telekinesis.player.TelekinesisPlayerSettings;
+import java.util.ArrayList;
+import java.util.List;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
+import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 
 public final class TelekinesisCommand {
@@ -19,6 +26,12 @@ public final class TelekinesisCommand {
     private static final String ENABLED = "enabled";
     private static final ModFeedback FEEDBACK = ModFeedback.create(Telekinesis.MOD_NAME);
 
+    private static final HelpPage HELP =
+            HelpPage.create(FEEDBACK, COMMAND_NAME)
+                    .line("/telekinesis status - show whether it is on for you")
+                    .line("/telekinesis <enable|disable|toggle> - turn it on or off for you")
+                    .line("/telekinesis config - settings for operators and world owners");
+
     private TelekinesisCommand() {}
 
     public static void initialize(final CommandDispatcher<CommandSourceStack> dispatcher) {
@@ -26,7 +39,7 @@ public final class TelekinesisCommand {
                 literal(COMMAND_NAME)
                         .executes(context -> showStatus(context.getSource()))
                         .then(literal(STATUS).executes(context -> showStatus(context.getSource())))
-                        .then(literal("help").executes(context -> showHelp(context.getSource())))
+                        .then(literal("help").executes(context -> HELP.show(context.getSource())))
                         .then(
                                 literal("enable")
                                         .executes(
@@ -81,28 +94,42 @@ public final class TelekinesisCommand {
             return showGlobalStatus(source);
         }
 
-        final boolean globalEnabled = TelekinesisConfigManager.config().enabled();
-        final boolean personalEnabled = TelekinesisPlayerSettings.isEnabled(player);
-        return FEEDBACK.neutral(
-                source,
-                "Server: %s. Personal preference: %s. Effective state: %s.",
-                state(globalEnabled),
-                state(personalEnabled),
-                state(globalEnabled && personalEnabled));
+        final boolean onServer = TelekinesisConfigManager.config().enabled();
+        final boolean own = TelekinesisPlayerSettings.isEnabled(player);
+        final Cell state =
+                Cell.onOff(Component.literal("Telekinesis"), onServer && own)
+                        .command("/telekinesis toggle");
+        final List<Link> links = new ArrayList<>();
+        if (onServer) {
+            links.add(
+                    own
+                            ? Link.run("Turn off", "/telekinesis disable")
+                            : Link.run("Turn on", "/telekinesis enable"));
+        } else {
+            state.note("turned off on this server")
+                    .hint("Your own setting is " + (own ? "On" : "Off"));
+        }
+        if (mayConfigure(source)) {
+            links.add(Link.run("Server settings", "/telekinesis config"));
+        }
+        return FEEDBACK.rows(source, AnswerRows.create().row(state).links(links));
     }
 
     private static int showGlobalStatus(final CommandSourceStack source) {
-        return FEEDBACK.neutral(
+        return FEEDBACK.rows(
                 source,
-                "Server-wide Telekinesis is %s.",
-                state(TelekinesisConfigManager.config().enabled()));
+                AnswerRows.create()
+                        .row(
+                                Cell.onOff(
+                                                Component.literal("Server-wide Telekinesis"),
+                                                TelekinesisConfigManager.config().enabled())
+                                        .command("/telekinesis config enabled ")));
     }
 
     private static int setPersonal(final CommandSourceStack source, final boolean enabled)
             throws CommandSyntaxException {
         final ServerPlayer player = source.getPlayerOrException();
         final boolean saved = TelekinesisPlayerSettings.setEnabled(player, enabled);
-        FEEDBACK.click(player);
         if (!saved) {
             return FEEDBACK.failure(
                     source,
@@ -177,16 +204,6 @@ public final class TelekinesisCommand {
         // server.properties
         // (Commands.createCompilationContext).
         return source.getServer() != null && Commands.LEVEL_OWNERS.check(source.permissions());
-    }
-
-    private static int showHelp(final CommandSourceStack source) {
-        FEEDBACK.neutral(source, "Player commands:");
-        FEEDBACK.neutral(
-                source, "/telekinesis status – show server, personal, and effective states");
-        FEEDBACK.neutral(
-                source, "/telekinesis <enable|disable|toggle> – change your persistent preference");
-        FEEDBACK.neutral(source, "/telekinesis config – settings for operators and world owners");
-        return 1;
     }
 
     private static String state(final boolean enabled) {

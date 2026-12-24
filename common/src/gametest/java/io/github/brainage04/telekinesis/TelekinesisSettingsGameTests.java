@@ -4,6 +4,7 @@ import static io.github.brainage04.telekinesis.TelekinesisDropGameTests.check;
 import static io.github.brainage04.telekinesis.TelekinesisDropGameTests.enabledPlayer;
 
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
+import io.github.brainage04.brainagelib.gametest.CommandAnswers;
 import io.github.brainage04.brainagelib.gametest.GameTestPlayer;
 import io.github.brainage04.brainagelib.platform.IServerPlatform;
 import io.github.brainage04.telekinesis.config.TelekinesisConfigManager;
@@ -13,6 +14,8 @@ import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.List;
+import java.util.Set;
 import net.minecraft.commands.CommandSource;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
@@ -54,7 +57,7 @@ public final class TelekinesisSettingsGameTests {
                         fixture,
                         source,
                         status,
-                        "Server: disabled. Personal preference: enabled. Effective state: disabled.");
+                        "Telekinesis: Off (turned off on this server)");
             }
             expect(fixture, source, "help", "Player commands:");
             expectRejected(source, "config enabled enable");
@@ -87,7 +90,7 @@ public final class TelekinesisSettingsGameTests {
                     new String[] {
                         "config", "config status", "config enabled", "config enabled status"
                     }) {
-                expect(fixture, source, query, "Server-wide Telekinesis is disabled.");
+                expect(fixture, source, query, "Server-wide Telekinesis: Off");
                 check(
                         !TelekinesisConfigManager.config().enabled(),
                         "Querying the setting must not change it");
@@ -95,7 +98,7 @@ public final class TelekinesisSettingsGameTests {
             expect(fixture, source, "config enabled toggle", now + "enabled.");
             expect(fixture, source, "config enabled toggle", now + "disabled.");
             expect(fixture, source, "config enabled enable", now + "enabled.");
-            expect(fixture, source, "config status", "Server-wide Telekinesis is enabled.");
+            expect(fixture, source, "config status", "Server-wide Telekinesis: On");
 
             final CommandSourceStack console =
                     helper.getLevel().getServer().createCommandSourceStack();
@@ -105,6 +108,33 @@ public final class TelekinesisSettingsGameTests {
                     "A personal command from the console must not disable the server");
             check(execute(console, "config enabled disable") == 1, "The console may disable it");
             check(!TelekinesisConfigManager.config().enabled(), "The console may disable the mod");
+        } finally {
+            TelekinesisConfigManager.setEnabled(true);
+        }
+        helper.succeed();
+    }
+
+    @ServerGameTest
+    public static void everyCommandAnswersInTheSharedStyle(final GameTestHelper helper) {
+        try (GameTestPlayer fixture = enabledPlayer(helper, "TkStyle", PLAYER_POS)) {
+            CommandAnswers.check(
+                    fixture,
+                    Set.of("telekinesis"),
+                    List.of(
+                            "telekinesis",
+                            "telekinesis status",
+                            "telekinesis help",
+                            "telekinesis disable",
+                            "telekinesis enable",
+                            "telekinesis toggle",
+                            "telekinesis config",
+                            "telekinesis config status",
+                            "telekinesis config enabled",
+                            "telekinesis config enabled status",
+                            "telekinesis config enabled disable",
+                            "telekinesis config enabled enable",
+                            "telekinesis config enabled toggle",
+                            "telekinesis config reload"));
         } finally {
             TelekinesisConfigManager.setEnabled(true);
         }

@@ -49,16 +49,11 @@ import net.minecraft.world.entity.ai.attributes.AttributeInstance;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.animal.golem.IronGolem;
 import net.minecraft.world.entity.decoration.ArmorStand;
-import net.minecraft.world.entity.decoration.Cushion;
 import net.minecraft.world.entity.decoration.ItemFrame;
-import net.minecraft.world.entity.decoration.painting.Painting;
-import net.minecraft.world.entity.decoration.painting.PaintingVariants;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.item.PrimedTnt;
 import net.minecraft.world.entity.monster.zombie.Husk;
-import net.minecraft.world.entity.vehicle.boat.ChestBoat;
 import net.minecraft.world.entity.vehicle.minecart.MinecartChest;
-import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -110,10 +105,7 @@ public final class TelekinesisShowcase {
     private static final int GOLEM_X = 120;
     private static final int FRAME_X = 144;
     private static final int STAND_X = 168;
-    private static final int PAINTING_X = 192;
-    private static final int BOAT_X = 216;
     private static final int CART_X = 240;
-    private static final int CUSHION_X = 264;
 
     private static final double NEAR_Z = 4.5D;
 
@@ -249,9 +241,6 @@ public final class TelekinesisShowcase {
             uncreditedKill(context, server);
             itemFrame(context, server);
             armourStand(context, server);
-            painting(context, server);
-            cushion(context, server);
-            chestBoat(context, server);
             chestMinecart(context, server);
             tnt(context, server);
             respawnAnchor(context, server);
@@ -737,135 +726,6 @@ public final class TelekinesisShowcase {
         ClientGameTestStages.endStage(context, id, HOLD_AFTER_END_TICKS);
     }
 
-    private static void painting(
-            final ClientGameTestContext context, final TestDedicatedServerContext server) {
-        final BlockPos wall = new BlockPos(PAINTING_X, STAND_Y + 1, WALL_Z);
-        final BlockPos paintingAt = wall.south();
-        final Vec3 paintingLook =
-                new Vec3(PAINTING_X + 0.5D, STAND_Y + 1.5D, paintingAt.getZ() + 0.03D);
-        final AtomicInteger paintingId = new AtomicInteger();
-        prepare(
-                context,
-                server,
-                PAINTING_X,
-                NEAR_Z,
-                NORMAL_FOV,
-                paintingLook,
-                player -> {
-                    final ServerLevel level = player.level();
-                    for (int y = -1; y <= 1; y++) {
-                        level.setBlockAndUpdate(
-                                wall.offset(0, y, 0), Blocks.STONE.defaultBlockState());
-                    }
-                    final Painting picture =
-                            new Painting(
-                                    level,
-                                    paintingAt,
-                                    Direction.SOUTH,
-                                    level.registryAccess()
-                                            .lookupOrThrow(Registries.PAINTING_VARIANT)
-                                            .getOrThrow(PaintingVariants.KEBAB));
-                    check(level.addFreshEntity(picture), "The painting stage needs its painting");
-                    paintingId.set(picture.getId());
-                    player.getInventory().setItem(0, new ItemStack(Items.IRON_SWORD));
-                });
-        context.waitFor(
-                client -> client.level.getEntity(paintingId.get()) != null, LOAD_TIMEOUT_TICKS);
-        final String id = "telekinesis.painting";
-        caption(context, id);
-        ClientGameTestStages.markStage(id);
-        ClientGameTestWaits.holdFor(context, BEFORE_MILLIS);
-        punchUntilGone(context, paintingLook, paintingId.get());
-        server.runOnServer(
-                minecraftServer -> {
-                    final ServerPlayer player = player(minecraftServer);
-                    checkCount(player, Items.PAINTING, 1);
-                    checkNoItemsAt(player.level(), PAINTING_X);
-                });
-        ClientGameTestWaits.holdFor(context, AFTER_MILLIS);
-        ClientGameTestStages.endStage(context, id, HOLD_AFTER_END_TICKS);
-    }
-
-    private static void cushion(
-            final ClientGameTestContext context, final TestDedicatedServerContext server) {
-        final Vec3 cushionAt = new Vec3(CUSHION_X + 0.5D, STAND_Y, 2.5D);
-        final Vec3 cushionLook = cushionAt.add(0.0D, 0.25D, 0.0D);
-        final AtomicInteger cushionId = new AtomicInteger();
-        prepare(
-                context,
-                server,
-                CUSHION_X,
-                NEAR_Z,
-                NORMAL_FOV,
-                cushionLook,
-                player -> {
-                    final ServerLevel level = player.level();
-                    final Cushion cushion =
-                            EntityTypes.CUSHION.create(level, EntitySpawnReason.COMMAND);
-                    check(cushion != null, "The cushion stage needs its cushion");
-                    cushion.setColor(DyeColor.LIGHT_BLUE);
-                    cushion.snapTo(cushionAt.x, cushionAt.y, cushionAt.z, 0.0F, 0.0F);
-                    check(level.addFreshEntity(cushion), "The cushion must spawn");
-                    cushionId.set(cushion.getId());
-                    player.getInventory().setItem(0, new ItemStack(Items.IRON_SWORD));
-                });
-        context.waitFor(
-                client -> client.level.getEntity(cushionId.get()) != null, LOAD_TIMEOUT_TICKS);
-        final String id = "telekinesis.cushion";
-        caption(context, id);
-        ClientGameTestStages.markStage(id);
-        ClientGameTestWaits.holdFor(context, BEFORE_MILLIS);
-        punchUntilGone(context, cushionLook, cushionId.get());
-        server.runOnServer(
-                minecraftServer -> {
-                    final ServerPlayer player = player(minecraftServer);
-                    checkCount(player, Items.CUSHION.pick(DyeColor.LIGHT_BLUE), 1);
-                    checkNoItemsAt(player.level(), CUSHION_X);
-                });
-        ClientGameTestWaits.holdFor(context, AFTER_MILLIS);
-        ClientGameTestStages.endStage(context, id, HOLD_AFTER_END_TICKS);
-    }
-
-    private static void chestBoat(
-            final ClientGameTestContext context, final TestDedicatedServerContext server) {
-        final Vec3 boatAt = new Vec3(BOAT_X + 0.5D, STAND_Y, 2.5D);
-        final Vec3 boatLook = boatAt.add(0.0D, 0.3D, 0.0D);
-        final AtomicInteger boatId = new AtomicInteger();
-        prepare(
-                context,
-                server,
-                BOAT_X,
-                NEAR_Z,
-                NORMAL_FOV,
-                boatLook,
-                player -> {
-                    final ServerLevel level = player.level();
-                    final ChestBoat boat =
-                            EntityTypes.OAK_CHEST_BOAT.create(level, EntitySpawnReason.COMMAND);
-                    check(boat != null, "The boat stage needs its chest boat");
-                    boat.snapTo(boatAt.x, boatAt.y, boatAt.z, 0.0F, 0.0F);
-                    boat.setItem(0, new ItemStack(Items.EMERALD, 3));
-                    check(level.addFreshEntity(boat), "The chest boat must spawn");
-                    boatId.set(boat.getId());
-                    player.getInventory().setItem(0, new ItemStack(Items.DIAMOND_SWORD));
-                });
-        context.waitFor(client -> client.level.getEntity(boatId.get()) != null, LOAD_TIMEOUT_TICKS);
-        final String id = "telekinesis.chest_boat";
-        caption(context, id);
-        ClientGameTestStages.markStage(id);
-        ClientGameTestWaits.holdFor(context, BEFORE_MILLIS);
-        punchUntilGone(context, boatLook, boatId.get());
-        server.runOnServer(
-                minecraftServer -> {
-                    final ServerPlayer player = player(minecraftServer);
-                    checkCount(player, Items.OAK_CHEST_BOAT, 1);
-                    checkCount(player, Items.EMERALD, 3);
-                    checkNoItemsAt(player.level(), BOAT_X);
-                });
-        ClientGameTestWaits.holdFor(context, AFTER_MILLIS);
-        ClientGameTestStages.endStage(context, id, HOLD_AFTER_END_TICKS);
-    }
-
     private static void chestMinecart(
             final ClientGameTestContext context, final TestDedicatedServerContext server) {
         final Vec3 cartAt = new Vec3(CART_X + 0.5D, STAND_Y, 2.5D);
@@ -1103,9 +963,8 @@ public final class TelekinesisShowcase {
                                 .allMatch(Husk::isDeadOrDying),
                 ACTION_TIMEOUT_TICKS);
         mine(context, server, chest);
-        ClientGameTestPlayerActions.lookLevel(context, new Vec3(OFF_X + 0.5D, STAND_Y, -10.0D));
-        context.getInput().holdKeyFor(options -> options.keyDown, BOTH_DROPS_STEP_BACK_TICKS);
         ClientGameTestPlayerActions.lookAt(context, bothDrops);
+        context.getInput().holdKeyFor(options -> options.keyDown, BOTH_DROPS_STEP_BACK_TICKS);
         context.waitTicks(PICKUP_DELAY_TICKS);
         ClientGameTestWaits.waitForServer(
                 context,
