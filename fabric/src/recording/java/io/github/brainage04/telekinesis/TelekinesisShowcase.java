@@ -393,10 +393,9 @@ public final class TelekinesisShowcase {
         ClientGameTestStages.markStage(id);
         ClientGameTestWaits.holdFor(context, BEFORE_MILLIS);
         fellTree(context, logs);
-        // Leaves take minutes to decay, so the player speeds it up on camera.
-        type(context, "gamerule random_tick_speed " + LEAF_DECAY_TICK_SPEED);
         // No walk-out: stand where the trunk was and look straight up at the leaves coming down.
         ClientGameTestPlayerActions.lookStraightUp(context);
+        type(context, "gamerule random_tick_speed " + LEAF_DECAY_TICK_SPEED);
         final AABB canopy = new AABB(TREE_X - 4, STAND_Y, -4, TREE_X + 5, STAND_Y + 10, 5);
         context.waitFor(
                 client ->

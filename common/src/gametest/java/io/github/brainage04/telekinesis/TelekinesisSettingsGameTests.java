@@ -21,6 +21,7 @@ import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.network.chat.HoverEvent;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.commands.FunctionCommand;
 import net.minecraft.server.level.ServerPlayer;
@@ -58,8 +59,16 @@ public final class TelekinesisSettingsGameTests {
                         source,
                         status,
                         "Telekinesis: Off (turned off on this server)");
+                expectHint(fixture, "Your own setting is On");
             }
+            expect(fixture, source, "disable", preference + "Off.");
+            expect(fixture, source, "", "Telekinesis: Off (turned off on this server)");
+            expectHint(fixture, "Your own setting is Off");
+            expect(fixture, source, "enable", preference + "On. It is turned off on this server.");
             expect(fixture, source, "help", "Player commands:");
+            check(
+                    fixture.messageTexts().stream().noneMatch(line -> line.contains("config")),
+                    "A player must not see operator commands, got " + fixture.messageTexts());
             expectRejected(source, "config enabled enable");
             check(
                     !TelekinesisConfigManager.config().enabled(),
@@ -99,6 +108,10 @@ public final class TelekinesisSettingsGameTests {
             expect(fixture, source, "config enabled toggle", now + "Off.");
             expect(fixture, source, "config enabled enable", now + "On.");
             expect(fixture, source, "config status", "Server-wide Telekinesis: On");
+            expect(fixture, source, "help", "Player commands:");
+            check(
+                    fixture.received("/telekinesis config reload - re-read the settings files"),
+                    "An operator must see operator commands, got " + fixture.messageTexts());
 
             final CommandSourceStack console =
                     helper.getLevel().getServer().createCommandSourceStack();
@@ -278,6 +291,18 @@ public final class TelekinesisSettingsGameTests {
         check(
                 TelekinesisPlayerSettings.isEnabled(player) == enabled,
                 "The player's preference must be " + (enabled ? "enabled" : "disabled"));
+    }
+
+    private static void expectHint(final GameTestPlayer fixture, final String hint) {
+        check(
+                fixture.messages().stream()
+                        .flatMap(message -> message.toFlatList().stream())
+                        .map(part -> part.getStyle().getHoverEvent())
+                        .anyMatch(
+                                event ->
+                                        event instanceof HoverEvent.ShowText shown
+                                                && shown.value().getString().contains(hint)),
+                "Expected the hint \"" + hint + "\" on " + fixture.messageTexts());
     }
 
     private static void expect(
