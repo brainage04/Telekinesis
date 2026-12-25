@@ -406,7 +406,9 @@ public final class TelekinesisShowcase {
                         this::placeTnt,
                         List.of(
                                 Drop.scattered(Items.CHEST, 1),
-                                Drop.scattered(Items.EMERALD, EMERALD_STACKS * Items.EMERALD.getDefaultMaxStackSize())),
+                                Drop.scattered(
+                                        Items.EMERALD,
+                                        EMERALD_STACKS * Items.EMERALD.getDefaultMaxStackSize())),
                         this::lightTnt,
                         this::lightTnt),
                 new Pair(
@@ -415,7 +417,10 @@ public final class TelekinesisShowcase {
                         "Vanilla behavior (the emeralds in the chest scatter)",
                         "The emeralds in the chest go straight to you",
                         this::placeAnchor,
-                        List.of(Drop.scattered(Items.EMERALD, EMERALD_STACKS * Items.EMERALD.getDefaultMaxStackSize())),
+                        List.of(
+                                Drop.scattered(
+                                        Items.EMERALD,
+                                        EMERALD_STACKS * Items.EMERALD.getDefaultMaxStackSize())),
                         this::setOffAnchor,
                         this::setOffAnchor));
     }
