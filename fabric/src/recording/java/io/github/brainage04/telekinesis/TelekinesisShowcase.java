@@ -165,7 +165,6 @@ public final class TelekinesisShowcase {
     // A full chest: full stacks don't merge on the ground, so many of them land beside the block
     // that covers the player.
     private static final int EMERALD_STACKS = 27;
-    private static final int EMERALDS_A_STACK = 64;
     private static final String EACH_FEATURE_HAS_ITS_OWN_VIEW =
             "Another thing to break, which the view is on from the start";
 
@@ -176,6 +175,7 @@ public final class TelekinesisShowcase {
     private final int tickSpeed;
     private Vec3 aim = Vec3.ZERO;
     private int targetId;
+    private Item tool = Items.AIR;
     private List<BlockPos> trunk = List.of();
     private @Nullable BlastStand blastStand;
 
@@ -406,7 +406,7 @@ public final class TelekinesisShowcase {
                         this::placeTnt,
                         List.of(
                                 Drop.scattered(Items.CHEST, 1),
-                                Drop.scattered(Items.EMERALD, EMERALD_STACKS * EMERALDS_A_STACK)),
+                                Drop.scattered(Items.EMERALD, EMERALD_STACKS * Items.EMERALD.getDefaultMaxStackSize())),
                         this::lightTnt,
                         this::lightTnt),
                 new Pair(
@@ -415,7 +415,7 @@ public final class TelekinesisShowcase {
                         "Vanilla behavior (the emeralds in the chest scatter)",
                         "The emeralds in the chest go straight to you",
                         this::placeAnchor,
-                        List.of(Drop.scattered(Items.EMERALD, EMERALD_STACKS * EMERALDS_A_STACK)),
+                        List.of(Drop.scattered(Items.EMERALD, EMERALD_STACKS * Items.EMERALD.getDefaultMaxStackSize())),
                         this::setOffAnchor,
                         this::setOffAnchor));
     }
@@ -497,6 +497,9 @@ public final class TelekinesisShowcase {
         final Inventory inventory = player.getInventory();
         final boolean hasRoom = inventory.getFreeSlot() >= 0;
         if (hasRoom) {
+            check(
+                    inventory.getItem(0).getItem() == this.tool,
+                    id + ": the player picked up " + inventory.getItem(0));
             for (int slot = 1; slot < Inventory.INVENTORY_SIZE; slot++) {
                 final ItemStack picked = inventory.getItem(slot);
                 check(
@@ -656,6 +659,7 @@ public final class TelekinesisShowcase {
         this.aim = Vec3.atCenterOf(this.target);
         this.blastStand = null;
         pair.build().accept(player);
+        this.tool = player.getMainHandItem().getItem();
         return new Arrival(player.position(), player.getMainHandItem().copy());
     }
 
@@ -701,7 +705,7 @@ public final class TelekinesisShowcase {
     private static ItemStack[] emeralds() {
         final ItemStack[] stacks = new ItemStack[EMERALD_STACKS];
         for (int stack = 0; stack < stacks.length; stack++) {
-            stacks[stack] = new ItemStack(Items.EMERALD, EMERALDS_A_STACK);
+            stacks[stack] = new ItemStack(Items.EMERALD, Items.EMERALD.getDefaultMaxStackSize());
         }
         return stacks;
     }
@@ -938,7 +942,6 @@ public final class TelekinesisShowcase {
         this.context.waitForScreen(InventoryScreen.class);
     }
 
-    /** Fells the tree from bottom to top without a step, then lets the game shed its leaves. */
     private void fellTree() {
         ClientGameTestStages.allowTurn(
                 this.context, "The view goes up the trunk with the axe, and down to what fell");
