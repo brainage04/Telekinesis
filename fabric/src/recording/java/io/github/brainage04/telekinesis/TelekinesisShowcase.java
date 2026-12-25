@@ -52,6 +52,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.enchantment.Enchantment;
 import net.minecraft.world.item.enchantment.Enchantments;
+import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
@@ -61,6 +62,7 @@ import net.minecraft.world.level.gamerules.GameRules;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 
@@ -98,7 +100,10 @@ public final class TelekinesisShowcase {
 
     private static final double CUSHION_Z = 9.5D;
 
-    /** From here the axe just reaches the top log, and every log falls out of pickup range. */
+    /**
+     * From here the axe just reaches the top log. A log hardly ever slides into pickup range from
+     * so high, and then the scene fails.
+     */
     private static final double TREE_STAND_Z = 11.92D;
 
     private static final double TNT_STAND_Z = 12.5D;
@@ -163,10 +168,9 @@ public final class TelekinesisShowcase {
     private static final float LOOK_AROUND_PITCH = 20.0F;
     private static final List<Item> LEAF_DROPS =
             List.of(Items.OAK_SAPLING, Items.STICK, Items.APPLE);
-    // A full chest: full stacks don't merge (ItemEntity.java:232-236), so many of them land beside
-    // the block
-    // that covers the player.
+    // Full stacks stay apart on the ground (ItemEntity.areMergable), so many are in view.
     private static final int EMERALD_STACKS = 27;
+    private static final int LEAST_VISIBLE_STACKS = 5;
     private static final String EACH_FEATURE_HAS_ITS_OWN_VIEW =
             "Another thing to break, which the view is on from the start";
 
@@ -534,11 +538,7 @@ public final class TelekinesisShowcase {
             // With the mod, what doesn't fit is dropped at the player's feet.
             check(gap > 0.0D || id.endsWith(".on"), what + " is in pickup range");
             check(
-                    isInPicture(
-                            player,
-                            drop.getBoundingBox().getCenter(),
-                            // A few of many scattered stacks may lie behind the hotbar.
-                            scattered ? 1.0D : ABOVE_BARS),
+                    scattered || isInPicture(player, drop.getBoundingBox().getCenter()),
                     what + " is not in view");
         }
     }
@@ -548,12 +548,32 @@ public final class TelekinesisShowcase {
         return LEAF_DROPS.stream().anyMatch(stack::is);
     }
 
+    /** How many drops of this item the player sees, in the picture and not behind a block. */
+    private long visibleStacks(final ServerPlayer player, final Item item) {
+        return this.dropped(player, item).stream()
+                .map(drop -> drop.getBoundingBox().getCenter())
+                .filter(
+                        middle ->
+                                isInPicture(player, middle)
+                                        && player.level()
+                                                        .clip(
+                                                                new ClipContext(
+                                                                        player.getEyePosition(),
+                                                                        middle,
+                                                                        ClipContext.Block.COLLIDER,
+                                                                        ClipContext.Fluid.NONE,
+                                                                        player))
+                                                        .getType()
+                                                == HitResult.Type.MISS)
+                .count();
+    }
+
     private static boolean liesStill(final ItemEntity drop) {
         return drop.onGround() && drop.getDeltaMovement().horizontalDistance() < ARRIVED;
     }
 
     private static boolean isInPicture(
-            final ServerPlayer player, final Vec3 point, final double lowest) {
+            final ServerPlayer player, final Vec3 point) {
         final Vec3 towards = point.subtract(player.getEyePosition());
         final Vec3 ahead = player.getLookAngle();
         final Vec3 up = player.getUpVector(1.0F);
@@ -562,7 +582,7 @@ public final class TelekinesisShowcase {
         return half > 0.0D
                 && Math.abs(towards.dot(ahead.cross(up))) < half * PICTURE_ASPECT
                 && height < half
-                && height > -half * lowest;
+                && height > -half * ABOVE_BARS;
     }
 
     private void drawWholeView() {
@@ -606,7 +626,12 @@ public final class TelekinesisShowcase {
                                             .sum();
                             return player.getInventory().countItem(drop.item()) == 0
                                     && (drop.scattered()
-                                            ? inWorld > 0 && inWorld <= drop.most()
+                                            ? inWorld > 0
+                                                    && inWorld <= drop.most()
+                                                    && this.visibleStacks(player, drop.item())
+                                                            >= Math.min(
+                                                                    LEAST_VISIBLE_STACKS,
+                                                                    drop.most())
                                             : drop.allows(inWorld));
                         });
     }
