@@ -54,8 +54,10 @@ import net.minecraft.world.item.enchantment.Enchantments;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.LeavesBlock;
 import net.minecraft.world.level.block.RespawnAnchorBlock;
 import net.minecraft.world.level.block.entity.ChestBlockEntity;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.gamerules.GameRules;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.levelgen.feature.TreeFeature;
@@ -99,7 +101,7 @@ public final class TelekinesisShowcase {
     private static final double CUSHION_Z = 9.5D;
 
     /** From here the axe reaches every log, and the leaf drops fall out of pickup range. */
-    private static final double TREE_STAND_Z = 12.9D;
+    private static final double TREE_STAND_Z = 13.05D;
 
     private static final double TNT_STAND_Z = 12.5D;
     private static final double ANCHOR_STAND_Z = 10.9D;
@@ -132,12 +134,17 @@ public final class TelekinesisShowcase {
     /** Only the top log is among the leaves, so the player sees every log from outside. */
     private static final int TREE_LOGS = 4;
 
-    private static final int CROWN_RADIUS = 4;
-    private static final int CROWN_HEIGHT = 3;
-    private static final int CROWN_OFFSET = 2;
+    /**
+     * About 70 leaves, each with a chance of 7.5% to drop something (blocks/oak_leaves.json), so
+     * that a film without a single leaf drop is rare.
+     */
+    private static final int CROWN_RADIUS = 5;
+
+    private static final int CROWN_HEIGHT = 4;
+    private static final int CROWN_OFFSET = 3;
 
     /** A leaf's drop lands at most this far from the leaf's middle, on both axes. */
-    private static final double LEAF_DROP_SPREAD = 2.32D;
+    private static final double LEAF_DROP_SPREAD = 2.4D;
 
     /** The view after the felling shows the lowest leaves and the ground below them. */
     private static final float TREE_VIEW_PITCH = 12.0F;
@@ -725,8 +732,11 @@ public final class TelekinesisShowcase {
                         SITE_SIZE - 1,
                         this.floor + SITE_HEIGHT,
                         SITE_SIZE - 1)) {
-            if (level.getBlockState(pos).is(Blocks.OAK_LEAVES)
-                    && !this.dropsIntoPicture(player, pos)) {
+            final BlockState state = level.getBlockState(pos);
+            // The game sheds a leaf this far from every log by itself, not for the player.
+            if (state.is(Blocks.OAK_LEAVES)
+                    && (state.getValue(LeavesBlock.DISTANCE) == LeavesBlock.DECAY_DISTANCE
+                            || !this.dropsIntoPicture(player, pos))) {
                 level.setBlock(pos, Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS);
             }
         }
@@ -977,7 +987,8 @@ public final class TelekinesisShowcase {
                                                                     player, item, delivered))
                                             .sum()
                                     > 0,
-                            "At least one leaf drop goes where the caption says");
+                            "At least one leaf drop goes where the caption says, but on the ground lie "
+                                    + this.dropped(player));
                 });
     }
 
