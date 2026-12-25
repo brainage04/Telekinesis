@@ -504,6 +504,12 @@ public final class TelekinesisShowcase {
                     }
                     if (this.blastStand != null) {
                         this.blastStand.requireUnharmed(player);
+                        // The fire of the respawn anchor burns what it scattered, the TNT has none.
+                        check(
+                                toPlayer
+                                        || this.visibleStacks(player, Items.EMERALD)
+                                                >= LEAST_VISIBLE_STACKS,
+                                id + ": the player must see the emeralds that lie around");
                     }
                 });
         if (this.context.computeOnClient(client -> client.gui.screen() != null)) {
@@ -627,10 +633,10 @@ public final class TelekinesisShowcase {
                                     && (drop.scattered()
                                             ? inWorld > 0
                                                     && inWorld <= drop.most()
-                                                    && this.visibleStacks(player, drop.item())
-                                                            >= Math.min(
-                                                                    LEAST_VISIBLE_STACKS,
-                                                                    drop.most())
+                                                    && (drop.most() < LEAST_VISIBLE_STACKS
+                                                            || this.visibleStacks(
+                                                                            player, drop.item())
+                                                                    >= LEAST_VISIBLE_STACKS)
                                             : drop.allows(inWorld));
                         });
     }
