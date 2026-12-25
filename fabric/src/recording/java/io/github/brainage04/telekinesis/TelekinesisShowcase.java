@@ -572,8 +572,7 @@ public final class TelekinesisShowcase {
         return drop.onGround() && drop.getDeltaMovement().horizontalDistance() < ARRIVED;
     }
 
-    private static boolean isInPicture(
-            final ServerPlayer player, final Vec3 point) {
+    private static boolean isInPicture(final ServerPlayer player, final Vec3 point) {
         final Vec3 towards = point.subtract(player.getEyePosition());
         final Vec3 ahead = player.getLookAngle();
         final Vec3 up = player.getUpVector(1.0F);
