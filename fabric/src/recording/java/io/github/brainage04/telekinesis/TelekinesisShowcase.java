@@ -1076,7 +1076,7 @@ public final class TelekinesisShowcase {
                                 .isEmpty(),
                 ACTION_TIMEOUT_TICKS,
                 "the flint and steel primes the TNT");
-        this.waitUntilDestroyed(blastChest(this.target));
+        this.waitUntilDestroyed(this.target.east());
         this.server.runOnServer(
                 minecraftServer ->
                         check(
@@ -1090,7 +1090,7 @@ public final class TelekinesisShowcase {
     private void setOffAnchor() {
         final BlockPos anchor = this.target.north(2);
         ClientGameTestPlayerActions.useOnBlock(this.context, anchor);
-        this.waitUntilDestroyed(blastChest(anchor));
+        this.waitUntilDestroyed(anchor.east());
     }
 
     private void waitUntilDestroyed(final BlockPos chest) {
