@@ -79,7 +79,8 @@ public final class TelekinesisShowcase {
      * what touches the box one block around it (Player.java:463), whose near side is at 10.8. A
      * chest's stack starts at 8.875 at most, flies at 0.115 blocks a tick at most
      * (Containers.java:32-46) and lies still after 1.78 blocks, so its near side is at 10.78 at
-     * most. Every other drop starts slower or lower.
+     * most. It doesn't bounce: landing on such ground takes its fall away (Entity.java:849-868).
+     * Every other drop starts slower or lower.
      */
     private static final double STAND_Z = 12.1D;
 
@@ -131,7 +132,7 @@ public final class TelekinesisShowcase {
     /** An oak's leaves start this many logs from the ground with this seed. */
     private static final int BARE_LOGS = 3;
 
-    /** The view on all that fell, down to the player's feet. */
+    /** The view on the ground around the trunk. */
     private static final float FALLEN_TREE_PITCH = 24.0F;
 
     /** The edge of the top log's underside, just within the reach of 4.5 blocks. */
@@ -162,7 +163,7 @@ public final class TelekinesisShowcase {
     private static final float LOOK_AROUND_PITCH = 20.0F;
     private static final List<Item> LEAF_DROPS =
             List.of(Items.OAK_SAPLING, Items.STICK, Items.APPLE);
-    // A full chest: full stacks don't merge on the ground, so many of them land beside the block
+    // A full chest: full stacks don't merge (ItemEntity.java:232-236), so many of them land beside the block
     // that covers the player.
     private static final int EMERALD_STACKS = 27;
     private static final String EACH_FEATURE_HAS_ITS_OWN_VIEW =
@@ -475,6 +476,16 @@ public final class TelekinesisShowcase {
                         + drops
                         + (toPlayer ? " reach the player" : " stay in the world"));
         ClientGameTestStages.endStage(this.context, id);
+        if (!toPlayer) {
+            ClientGameTestWaits.waitForServer(
+                    this.context,
+                    this.server,
+                    minecraftServer ->
+                            this.dropped(player(minecraftServer)).stream()
+                                    .allMatch(TelekinesisShowcase::liesStill),
+                    ACTION_TIMEOUT_TICKS,
+                    id + ": the drops lie still");
+        }
         this.server.runOnServer(
                 minecraftServer -> {
                     final ServerPlayer player = player(minecraftServer);
@@ -519,7 +530,8 @@ public final class TelekinesisShowcase {
             final String what = id + ": " + drop.getItem() + " at " + drop.position();
             final double gap = Math.sqrt(pickup.distanceToSqr(drop.getBoundingBox()));
             Telekinesis.LOGGER.info("{} is {} blocks out of pickup range", what, gap);
-            check(gap > 0.0D || !hasRoom, what + " is in pickup range");
+            // With the mod, what doesn't fit is dropped at the player's feet.
+            check(gap > 0.0D || id.endsWith(".on"), what + " is in pickup range");
             check(
                     isInPicture(
                             player,
@@ -533,6 +545,10 @@ public final class TelekinesisShowcase {
     /** The crown reaches almost to the player, so its drops may land at the player's feet. */
     private static boolean isLeafDrop(final ItemStack stack) {
         return LEAF_DROPS.stream().anyMatch(stack::is);
+    }
+
+    private static boolean liesStill(final ItemEntity drop) {
+        return drop.onGround() && drop.getDeltaMovement().horizontalDistance() < ARRIVED;
     }
 
     private static boolean isInPicture(
