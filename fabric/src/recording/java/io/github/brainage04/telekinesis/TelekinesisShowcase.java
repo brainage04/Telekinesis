@@ -726,12 +726,7 @@ public final class TelekinesisShowcase {
         player.setXRot(TREE_VIEW_PITCH);
         for (final BlockPos pos :
                 BlockPos.betweenClosed(
-                        0,
-                        this.floor,
-                        0,
-                        SITE_SIZE - 1,
-                        this.floor + SITE_HEIGHT,
-                        SITE_SIZE - 1)) {
+                        0, this.floor, 0, SITE_SIZE - 1, this.floor + SITE_HEIGHT, SITE_SIZE - 1)) {
             final BlockState state = level.getBlockState(pos);
             // The game sheds a leaf this far from every log by itself, not for the player.
             if (state.is(Blocks.OAK_LEAVES)
@@ -842,8 +837,7 @@ public final class TelekinesisShowcase {
         player.teleportTo(CENTRE_X, this.floor, TNT_STAND_Z);
         this.aim = new Vec3(CENTRE_X, this.floor + 0.9D, this.target.getZ() + 1.0D);
         this.blastStand =
-                BlastStand.behind(
-                        player, this.target.south(2), Vec3.atBottomCenterOf(this.target));
+                BlastStand.behind(player, this.target.south(2), Vec3.atBottomCenterOf(this.target));
         wearBlastArmour(player);
         hold(player, new ItemStack(Items.FLINT_AND_STEEL));
     }
@@ -953,12 +947,10 @@ public final class TelekinesisShowcase {
     /** Fells the tree from bottom to top without a step, then lets the game shed its leaves. */
     private void fellTree() {
         ClientGameTestStages.allowTurn(
-                this.context, "The view goes up the trunk with the axe, and back to where all falls");
-        this.fellTrunk();
-        ClientGameTestPlayerActions.turnPitch(
                 this.context,
-                TREE_VIEW_PITCH,
-                TREE_TURN_TICKS);
+                "The view goes up the trunk with the axe, and back to where all falls");
+        this.fellTrunk();
+        ClientGameTestPlayerActions.turnPitch(this.context, TREE_VIEW_PITCH, TREE_TURN_TICKS);
         this.type("gamerule random_tick_speed " + LEAF_DECAY_TICK_SPEED);
         ClientGameTestWaits.waitForServer(
                 this.context,
