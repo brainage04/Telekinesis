@@ -988,7 +988,8 @@ public final class TelekinesisShowcase {
                                     return player.level()
                                                     .getBlockStates(this.site())
                                                     .noneMatch(state -> state.is(Blocks.OAK_LEAVES))
-                                            && this.dropped(player).stream().allMatch(Entity::onGround);
+                                            && this.dropped(player).stream()
+                                                    .allMatch(Entity::onGround);
                                 },
                                 ACTION_TIMEOUT_TICKS,
                                 "the leaves decay, and what they drop lies on the ground"));
