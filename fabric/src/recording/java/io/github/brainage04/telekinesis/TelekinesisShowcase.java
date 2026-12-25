@@ -477,8 +477,7 @@ public final class TelekinesisShowcase {
                         // The fire of a blast goes on burning what it scattered.
                         final boolean scattered = drops.stream().anyMatch(Drop::scattered);
                         check(
-                                scattered
-                                        || this.reached(player, drops, false),
+                                scattered || this.reached(player, drops, false),
                                 id + ": the drops must lie there to the end of the scene");
                         this.checkDropsInPicture(player, id, scattered);
                     }
