@@ -162,8 +162,10 @@ public final class TelekinesisShowcase {
     private static final float LOOK_AROUND_PITCH = 20.0F;
     private static final List<Item> LEAF_DROPS =
             List.of(Items.OAK_SAPLING, Items.STICK, Items.APPLE);
-    private static final int EMERALD_STACKS = 9;
-    private static final int EMERALDS_A_STACK = 7;
+    // A full chest: full stacks don't merge on the ground, so many of them land beside the block
+    // that covers the player.
+    private static final int EMERALD_STACKS = 27;
+    private static final int EMERALDS_A_STACK = 64;
     private static final String EACH_FEATURE_HAS_ITS_OWN_VIEW =
             "Another thing to break, which the view is on from the start";
 
@@ -473,11 +475,12 @@ public final class TelekinesisShowcase {
                     final ServerPlayer player = player(minecraftServer);
                     if (!toPlayer) {
                         // The fire of a blast goes on burning what it scattered.
+                        final boolean scattered = drops.stream().anyMatch(Drop::scattered);
                         check(
-                                drops.stream().anyMatch(Drop::scattered)
+                                scattered
                                         || this.reached(player, drops, false),
                                 id + ": the drops must lie there to the end of the scene");
-                        this.checkDropsInPicture(player, id);
+                        this.checkDropsInPicture(player, id, scattered);
                     }
                     if (this.blastStand != null) {
                         this.blastStand.requireUnharmed(player);
@@ -488,7 +491,8 @@ public final class TelekinesisShowcase {
         }
     }
 
-    private void checkDropsInPicture(final ServerPlayer player, final String id) {
+    private void checkDropsInPicture(
+            final ServerPlayer player, final String id, final boolean scattered) {
         final AABB pickup =
                 player.getBoundingBox().inflate(PICKUP_REACH.x, PICKUP_REACH.y, PICKUP_REACH.z);
         final Inventory inventory = player.getInventory();
@@ -509,7 +513,13 @@ public final class TelekinesisShowcase {
             final double gap = Math.sqrt(pickup.distanceToSqr(drop.getBoundingBox()));
             Telekinesis.LOGGER.info("{} is {} blocks out of pickup range", what, gap);
             check(gap > 0.0D || !hasRoom, what + " is in pickup range");
-            check(isInPicture(player, drop.getBoundingBox().getCenter()), what + " is not in view");
+            check(
+                    isInPicture(
+                            player,
+                            drop.getBoundingBox().getCenter(),
+                            // A few of many scattered stacks may lie behind the hotbar.
+                            scattered ? 1.0D : ABOVE_BARS),
+                    what + " is not in view");
         }
     }
 
@@ -518,7 +528,8 @@ public final class TelekinesisShowcase {
         return LEAF_DROPS.stream().anyMatch(stack::is);
     }
 
-    private static boolean isInPicture(final ServerPlayer player, final Vec3 point) {
+    private static boolean isInPicture(
+            final ServerPlayer player, final Vec3 point, final double lowest) {
         final Vec3 towards = point.subtract(player.getEyePosition());
         final Vec3 ahead = player.getLookAngle();
         final Vec3 up = player.getUpVector(1.0F);
@@ -527,7 +538,7 @@ public final class TelekinesisShowcase {
         return half > 0.0D
                 && Math.abs(towards.dot(ahead.cross(up))) < half * PICTURE_ASPECT
                 && height < half
-                && height > -half * ABOVE_BARS;
+                && height > -half * lowest;
     }
 
     private void drawWholeView() {
@@ -688,7 +699,6 @@ public final class TelekinesisShowcase {
         }
     }
 
-    /** Several stacks, so a blast visibly scatters them. */
     private static ItemStack[] emeralds() {
         final ItemStack[] stacks = new ItemStack[EMERALD_STACKS];
         for (int stack = 0; stack < stacks.length; stack++) {
