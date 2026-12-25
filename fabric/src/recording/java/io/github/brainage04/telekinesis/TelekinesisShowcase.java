@@ -6,6 +6,7 @@ import io.github.brainage04.minecraftmodconventions.ClientGameTestPlayerActions;
 import io.github.brainage04.minecraftmodconventions.ClientGameTestRecorder;
 import io.github.brainage04.minecraftmodconventions.ClientGameTestStages;
 import io.github.brainage04.minecraftmodconventions.ClientGameTestWaits;
+import io.github.brainage04.telekinesis.config.TelekinesisConfigManager;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -39,7 +40,9 @@ import net.minecraft.world.entity.decoration.painting.PaintingVariants;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.item.PrimedTnt;
 import net.minecraft.world.entity.monster.zombie.Husk;
+import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.food.FoodConstants;
 import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -50,6 +53,7 @@ import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.RespawnAnchorBlock;
 import net.minecraft.world.level.block.entity.ChestBlockEntity;
+import net.minecraft.world.level.gamerules.GameRules;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
@@ -88,9 +92,7 @@ public final class TelekinesisShowcase {
     private static final int PUNCH_TICKS = 3;
     private static final int MAX_PUNCHES = 12;
     private static final int CLICK_TICKS = SharedConstants.TICKS_PER_SECOND / 5;
-    private static final int BLAST_PROTECTION_LEVEL = 4;
     private static final int LEAF_DECAY_TICK_SPEED = 600;
-    private static final int DEFAULT_TICK_SPEED = 3;
     private static final long OAK_SEED = 4L;
     private static final double TRUNK_WALK_END_Z = 8.8D;
 
@@ -103,16 +105,18 @@ public final class TelekinesisShowcase {
     private static final float GROUND_PITCH = 45.0F;
     private static final int LOOK_DOWN_TICKS = 20;
     private static final int STEP_BACK_TICKS = 7;
-    private static final double AT_YOUR_FEET = 1.5D;
+    private static final double ARRIVED = 0.01D;
+    private static final double AT_YOUR_FEET = 1.0D;
     private static final long STEP_GAP_MILLIS = 400L;
     private static final float LOOK_AROUND_PITCH = 20.0F;
     private static final int EMERALD_STACKS = 9;
-    private static final int LAST_INVENTORY_SLOT = 35;
+    private static final int EMERALDS_A_STACK = 7;
 
     private final ClientGameTestContext context;
     private final TestDedicatedServerContext server;
     private final int floor;
     private final BlockPos target;
+    private final int tickSpeed;
     private Vec3 aim = Vec3.ZERO;
     private int targetId;
     private List<BlockPos> trunk = List.of();
@@ -125,6 +129,10 @@ public final class TelekinesisShowcase {
         this.server = server;
         this.floor = floor;
         this.target = new BlockPos(8, floor, 8);
+        this.tickSpeed =
+                server.computeOnServer(
+                        minecraftServer ->
+                                minecraftServer.getGameRules().get(GameRules.RANDOM_TICK_SPEED));
     }
 
     public static void film(
@@ -144,7 +152,14 @@ public final class TelekinesisShowcase {
                     // film-setting: no section may blink out when the player moves
                     client.smartCull = false;
                 });
-        new TelekinesisShowcase(context, server, floor).film();
+        final boolean enabled =
+                server.computeOnServer(_ -> TelekinesisConfigManager.config().enabled());
+        server.runOnServer(_ -> TelekinesisConfigManager.setEnabled(true));
+        try {
+            new TelekinesisShowcase(context, server, floor).film();
+        } finally {
+            server.runOnServer(_ -> TelekinesisConfigManager.setEnabled(enabled));
+        }
     }
 
     private static void prepareWorld(final MinecraftServer server) {
@@ -175,12 +190,17 @@ public final class TelekinesisShowcase {
                         "The diamond drops at your feet",
                         player -> {
                             this.placeOre(player);
-                            for (int slot = 1; slot <= LAST_INVENTORY_SLOT; slot++) {
+                            for (int slot = 1; slot < Inventory.INVENTORY_SIZE; slot++) {
                                 player.getInventory()
-                                        .setItem(slot, new ItemStack(Items.COBBLESTONE, 64));
+                                        .setItem(
+                                                slot,
+                                                new ItemStack(
+                                                        Items.COBBLESTONE,
+                                                        Items.COBBLESTONE
+                                                                .getDefaultMaxStackSize()));
                             }
                         },
-                        List.of(Items.DIAMOND),
+                        List.of(new ItemStack(Items.DIAMOND)),
                         this::mineTarget,
                         this::mineAndStepBack);
         this.stage(full, full.id() + ".off", full.off(), "disable", false, full.playOff());
@@ -192,7 +212,7 @@ public final class TelekinesisShowcase {
                         "Off for everyone: the diamonds drop at the ore",
                         "On for everyone: the diamonds go straight to you",
                         this::placeOre,
-                        List.of(Items.DIAMOND),
+                        List.of(new ItemStack(Items.DIAMOND)),
                         this::mineTarget,
                         this::mineTarget);
         this.stage(
@@ -219,7 +239,7 @@ public final class TelekinesisShowcase {
                         "Vanilla behavior (the diamonds drop at the ore)",
                         "The diamonds and the XP go straight to you",
                         this::placeOre,
-                        List.of(Items.DIAMOND),
+                        List.of(new ItemStack(Items.DIAMOND)),
                         this::mineTarget,
                         () -> {
                             this.mineTarget();
@@ -231,7 +251,11 @@ public final class TelekinesisShowcase {
                         "Vanilla behavior (everything drops on the floor)",
                         "The chest and its stacks go straight to you",
                         this::placeChest,
-                        List.of(Items.CHEST, Items.DIAMOND, Items.EMERALD, Items.IRON_INGOT),
+                        List.of(
+                                new ItemStack(Items.CHEST),
+                                new ItemStack(Items.DIAMOND, 3),
+                                new ItemStack(Items.EMERALD, 12),
+                                new ItemStack(Items.IRON_INGOT, 16)),
                         this::mineTarget,
                         this::mineTarget),
                 new Pair(
@@ -249,7 +273,7 @@ public final class TelekinesisShowcase {
                         "Vanilla behavior (its loot drops on the floor)",
                         "Its loot, sword and XP go straight to you",
                         this::spawnHusk,
-                        List.of(Items.IRON_SWORD),
+                        List.of(new ItemStack(Items.IRON_SWORD)),
                         this::punchTarget,
                         () -> {
                             this.punchTarget();
@@ -261,7 +285,7 @@ public final class TelekinesisShowcase {
                         "Vanilla behavior (diamond and frame drop)",
                         "The diamond, then the frame, go straight to you",
                         this::hangFrame,
-                        List.of(Items.DIAMOND, Items.ITEM_FRAME),
+                        List.of(new ItemStack(Items.DIAMOND), new ItemStack(Items.ITEM_FRAME)),
                         this::punchTarget,
                         this::punchTarget),
                 new Pair(
@@ -270,7 +294,7 @@ public final class TelekinesisShowcase {
                         "Vanilla behavior (it drops on the floor)",
                         "The painting goes straight to you",
                         this::hangPainting,
-                        List.of(Items.PAINTING),
+                        List.of(new ItemStack(Items.PAINTING)),
                         this::punchTarget,
                         this::punchTarget),
                 new Pair(
@@ -279,7 +303,10 @@ public final class TelekinesisShowcase {
                         "Vanilla behavior (the stand and its armour drop)",
                         "The stand and its armour go straight to you",
                         this::placeArmourStand,
-                        List.of(Items.ARMOR_STAND, Items.IRON_HELMET, Items.IRON_CHESTPLATE),
+                        List.of(
+                                new ItemStack(Items.ARMOR_STAND),
+                                new ItemStack(Items.IRON_HELMET),
+                                new ItemStack(Items.IRON_CHESTPLATE)),
                         this::breakArmourStand,
                         this::breakArmourStand),
                 new Pair(
@@ -288,7 +315,7 @@ public final class TelekinesisShowcase {
                         "Vanilla behavior (it drops on the floor)",
                         "The cushion goes straight to you",
                         this::placeCushion,
-                        List.of(Items.CUSHION.pick(DyeColor.LIGHT_BLUE)),
+                        List.of(new ItemStack(Items.CUSHION.pick(DyeColor.LIGHT_BLUE))),
                         this::punchTarget,
                         this::punchTarget),
                 new Pair(
@@ -297,7 +324,9 @@ public final class TelekinesisShowcase {
                         "Vanilla behavior (boat and emeralds drop)",
                         "The boat and its emeralds go straight to you",
                         player -> this.placeVehicle(player, EntityTypes.OAK_CHEST_BOAT),
-                        List.of(Items.OAK_CHEST_BOAT, Items.EMERALD),
+                        List.of(
+                                new ItemStack(Items.OAK_CHEST_BOAT),
+                                new ItemStack(Items.EMERALD, 3)),
                         this::punchTarget,
                         this::punchTarget),
                 new Pair(
@@ -306,7 +335,9 @@ public final class TelekinesisShowcase {
                         "Vanilla behavior (cart and emeralds drop)",
                         "The cart and its emeralds go straight to you",
                         player -> this.placeVehicle(player, EntityTypes.CHEST_MINECART),
-                        List.of(Items.CHEST_MINECART, Items.EMERALD),
+                        List.of(
+                                new ItemStack(Items.CHEST_MINECART),
+                                new ItemStack(Items.EMERALD, 3)),
                         this::punchTarget,
                         this::punchTarget),
                 new Pair(
@@ -315,7 +346,7 @@ public final class TelekinesisShowcase {
                         "Vanilla behavior (the emeralds in the chest scatter)",
                         "The emeralds in the chest go straight to you",
                         this::placeTnt,
-                        List.of(Items.EMERALD),
+                        List.of(new ItemStack(Items.EMERALD, EMERALD_STACKS * EMERALDS_A_STACK)),
                         this::lightTnt,
                         this::lightTnt),
                 new Pair(
@@ -324,7 +355,7 @@ public final class TelekinesisShowcase {
                         "Vanilla behavior (the emeralds in the chest scatter)",
                         "The emeralds in the chest go straight to you",
                         this::placeAnchor,
-                        List.of(Items.EMERALD),
+                        List.of(new ItemStack(Items.EMERALD, EMERALD_STACKS * EMERALDS_A_STACK)),
                         this::setOffAnchor,
                         this::setOffAnchor));
     }
@@ -336,7 +367,16 @@ public final class TelekinesisShowcase {
             final String switched,
             final boolean toPlayer,
             final Runnable play) {
-        this.server.runOnServer(minecraftServer -> this.arrive(player(minecraftServer), pair));
+        final Arrival arrival =
+                this.server.computeOnServer(
+                        minecraftServer -> this.arrive(player(minecraftServer), pair));
+        this.context.waitFor(
+                client ->
+                        client.player.position().distanceTo(arrival.position()) < ARRIVED
+                                && ItemStack.isSameItem(
+                                        client.player.getMainHandItem(), arrival.tool())
+                                && client.player.totalExperience == 0,
+                LOAD_TIMEOUT_TICKS);
         this.context.waitTicks(TOOL_NAME_TICKS);
         this.drawWholeView();
         ClientGameTestPlayerActions.lookAt(this.context, this.aim);
@@ -354,7 +394,7 @@ public final class TelekinesisShowcase {
                 "/" + line + " must succeed, but answered " + answers);
 
         play.run();
-        final List<Item> drops = pair.drops();
+        final List<ItemStack> drops = pair.drops();
         ClientGameTestWaits.waitForServer(
                 this.context,
                 this.server,
@@ -392,19 +432,25 @@ public final class TelekinesisShowcase {
                 });
     }
 
-    /** Whether every drop is only with the player, or only in the world. */
+    /** Whether all drops are with the player and none lies in the world, or the other way round. */
     private boolean reached(
-            final ServerPlayer player, final List<Item> drops, final boolean toPlayer) {
-        if (drops.isEmpty()) {
-            // Random drops: vanilla may let the player pick all of them up as well.
-            return !toPlayer
-                    || player.level().getEntitiesOfClass(ItemEntity.class, this.site()).isEmpty();
+            final ServerPlayer player, final List<ItemStack> drops, final boolean toPlayer) {
+        final Inventory inventory = player.getInventory();
+        if (toPlayer) {
+            return this.dropped(player).isEmpty()
+                    && drops.stream()
+                            .allMatch(
+                                    drop -> inventory.countItem(drop.getItem()) >= drop.getCount());
         }
         return drops.stream()
                 .allMatch(
-                        item ->
-                                (player.getInventory().countItem(item) > 0) == toPlayer
-                                        && this.dropped(player, item).isEmpty() == toPlayer);
+                        drop ->
+                                inventory.countItem(drop.getItem()) == 0
+                                        && !this.dropped(player, drop.getItem()).isEmpty());
+    }
+
+    private List<ItemEntity> dropped(final ServerPlayer player) {
+        return player.level().getEntitiesOfClass(ItemEntity.class, this.site());
     }
 
     private List<ItemEntity> dropped(final ServerPlayer player, final Item item) {
@@ -419,7 +465,7 @@ public final class TelekinesisShowcase {
     }
 
     /** Clears the site, builds the scene and puts the player in front of it, off camera. */
-    private void arrive(final ServerPlayer player, final Pair pair) {
+    private Arrival arrive(final ServerPlayer player, final Pair pair) {
         final ServerLevel level = player.level();
         level.getEntitiesOfClass(
                         Entity.class,
@@ -456,19 +502,23 @@ public final class TelekinesisShowcase {
                 level.setBlockAndUpdate(pos, Blocks.AIR.defaultBlockState());
             }
         }
-        command(level.getServer(), "gamerule random_tick_speed " + DEFAULT_TICK_SPEED);
+        command(level.getServer(), "gamerule random_tick_speed " + this.tickSpeed);
         player.setGameMode(GameType.SURVIVAL);
         player.getInventory().clearContent();
         player.setExperienceLevels(0);
         player.setExperiencePoints(0);
         player.totalExperience = 0;
+        player.getInventory().setSelectedSlot(0);
         player.setHealth(player.getMaxHealth());
+        player.getFoodData().setFoodLevel(FoodConstants.MAX_FOOD);
+        player.getFoodData().setSaturation(FoodConstants.START_SATURATION);
         player.removeAllEffects();
         player.clearFire();
         player.teleportTo(level, CENTRE_X, this.floor, STAND_Z, Set.of(), NORTH, 0.0F, true);
         player.setDeltaMovement(Vec3.ZERO);
         this.aim = Vec3.atCenterOf(this.target);
         pair.build().accept(player);
+        return new Arrival(player.position(), player.getMainHandItem().copy());
     }
 
     private void placeOre(final ServerPlayer player) {
@@ -500,7 +550,7 @@ public final class TelekinesisShowcase {
     private static ItemStack[] emeralds() {
         final ItemStack[] stacks = new ItemStack[EMERALD_STACKS];
         for (int stack = 0; stack < stacks.length; stack++) {
-            stacks[stack] = new ItemStack(Items.EMERALD, 7);
+            stacks[stack] = new ItemStack(Items.EMERALD, EMERALDS_A_STACK);
         }
         return stacks;
     }
@@ -623,8 +673,7 @@ public final class TelekinesisShowcase {
                         Blocks.RESPAWN_ANCHOR
                                 .defaultBlockState()
                                 .setValue(RespawnAnchorBlock.CHARGE, 4));
-        // Obsidian and ender chests withstand the blast. The chests keep its fire off the player,
-        // and no fire settles on them because they are not full blocks.
+        // The chests keep the fire of the blast off the player.
         for (BlockPos ground :
                 BlockPos.betweenClosed(anchor.offset(-6, -1, -4), anchor.offset(6, -1, 7))) {
             player.level().setBlockAndUpdate(ground, Blocks.OBSIDIAN.defaultBlockState());
@@ -648,14 +697,9 @@ public final class TelekinesisShowcase {
                                 EquipmentSlot.LEGS, Items.DIAMOND_LEGGINGS,
                                 EquipmentSlot.FEET, Items.DIAMOND_BOOTS)
                         .entrySet()) {
-            final ItemStack stack = new ItemStack(piece.getValue());
-            stack.enchant(
-                    player.level()
-                            .registryAccess()
-                            .lookupOrThrow(Registries.ENCHANTMENT)
-                            .getOrThrow(Enchantments.BLAST_PROTECTION),
-                    BLAST_PROTECTION_LEVEL);
-            player.setItemSlot(piece.getKey(), stack);
+            player.setItemSlot(
+                    piece.getKey(),
+                    enchanted(player, piece.getValue(), Enchantments.BLAST_PROTECTION));
         }
     }
 
@@ -679,10 +723,14 @@ public final class TelekinesisShowcase {
                 this.server,
                 minecraftServer -> {
                     final ServerPlayer player = player(minecraftServer);
-                    final List<ItemEntity> diamonds = this.dropped(player, Items.DIAMOND);
-                    return !diamonds.isEmpty()
-                            && diamonds.stream()
-                                    .allMatch(item -> item.distanceTo(player) < AT_YOUR_FEET);
+                    final List<ItemEntity> items = this.dropped(player);
+                    return !items.isEmpty()
+                            && items.stream()
+                                    .allMatch(
+                                            item ->
+                                                    item.getItem().is(Items.DIAMOND)
+                                                            && item.distanceTo(player)
+                                                                    < AT_YOUR_FEET);
                 },
                 ACTION_TIMEOUT_TICKS,
                 "a diamond that does not fit lands at the player's feet");
@@ -691,13 +739,22 @@ public final class TelekinesisShowcase {
     }
 
     private void fellTreeAndLookDown() {
-        this.fellTree();
+        this.fellTree(
+                () ->
+                        ClientGameTestWaits.waitForServer(
+                                this.context,
+                                this.server,
+                                minecraftServer ->
+                                        !this.dropped(player(minecraftServer), Items.OAK_LOG)
+                                                .isEmpty(),
+                                ACTION_TIMEOUT_TICKS,
+                                "the first log falls to the ground"));
         ClientGameTestPlayerActions.turnPitch(this.context, GROUND_PITCH, LOOK_DOWN_TICKS);
         this.context.getInput().holdKeyFor(options -> options.keyDown, STEP_BACK_TICKS);
     }
 
     private void fellTreeAndOpenInventory() {
-        this.fellTree();
+        this.fellTree(() -> {});
         ClientGameTestWaits.waitForServer(
                 this.context,
                 this.server,
@@ -715,8 +772,8 @@ public final class TelekinesisShowcase {
         this.context.waitForScreen(InventoryScreen.class);
     }
 
-    private void fellTree() {
-        fellTrunk(this.context, this.trunk);
+    private void fellTree(final Runnable afterFirstLog) {
+        fellTrunk(this.context, this.trunk, afterFirstLog);
         ClientGameTestPlayerActions.lookStraightUp(this.context);
         this.type("gamerule random_tick_speed " + LEAF_DECAY_TICK_SPEED);
         this.context.waitFor(
@@ -731,7 +788,10 @@ public final class TelekinesisShowcase {
      * Holds the attack key through the whole felling, as a player does: the crosshair moves to each
      * log in turn, and the player walks in under the trunk once the gap is high enough.
      */
-    private static void fellTrunk(final ClientGameTestContext context, final List<BlockPos> logs) {
+    private static void fellTrunk(
+            final ClientGameTestContext context,
+            final List<BlockPos> logs,
+            final Runnable afterFirstLog) {
         ClientGameTestPlayerActions.requireLookingAtBlock(context, logs.getFirst());
         context.getInput().holdKey(options -> options.keyAttack);
         try {
@@ -754,6 +814,9 @@ public final class TelekinesisShowcase {
                                                                         .getBlockState(next)
                                                                         .isAir())),
                         "The axe broke a log before the crosshair was brought to it");
+                if (index == 0) {
+                    afterFirstLog.run();
+                }
             }
         } finally {
             context.getInput().releaseKey(options -> options.keyAttack);
@@ -887,13 +950,15 @@ public final class TelekinesisShowcase {
         }
     }
 
+    private record Arrival(Vec3 position, ItemStack tool) {}
+
     private record Pair(
             String id,
             String title,
             String off,
             String on,
             Consumer<ServerPlayer> build,
-            List<Item> drops,
+            List<ItemStack> drops,
             Runnable playOff,
             Runnable playOn) {}
 }
