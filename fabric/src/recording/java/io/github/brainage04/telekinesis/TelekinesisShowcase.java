@@ -8,6 +8,7 @@ import io.github.brainage04.minecraftmodconventions.ClientGameTestStages;
 import io.github.brainage04.minecraftmodconventions.ClientGameTestWaits;
 import io.github.brainage04.telekinesis.config.TelekinesisConfigManager;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -106,9 +107,7 @@ public final class TelekinesisShowcase {
     /** Blocks a tick, too slow to see. */
     private static final double STANDING_SPEED = 0.01D;
 
-    private static final float GROUND_PITCH = 45.0F;
-    private static final int LOOK_DOWN_TICKS = 20;
-    private static final int WATCH_LEAVES_TICKS = 8;
+    private static final int LOOK_DOWN_TICKS = 12;
     private static final int STEP_BACK_TICKS = 7;
     private static final double ARRIVED = 0.01D;
     private static final double AT_YOUR_FEET = 1.0D;
@@ -270,7 +269,7 @@ public final class TelekinesisShowcase {
                         "Logs, then the leaf drops, go straight to you",
                         this::growTree,
                         List.of(),
-                        this::fellTreeAndLookDown,
+                        this::fellTreeAndLookAtDrop,
                         this::fellTreeAndOpenInventory),
                 new Pair(
                         "mob",
@@ -463,10 +462,10 @@ public final class TelekinesisShowcase {
                                     this.dropped(player, drop.item()).stream()
                                             .mapToInt(entity -> entity.getItem().getCount())
                                             .sum();
-                            return drop.scattered()
-                                    ? inWorld > 0 && inWorld <= drop.most()
-                                    : drop.allows(inWorld)
-                                            && player.getInventory().countItem(drop.item()) == 0;
+                            return player.getInventory().countItem(drop.item()) == 0
+                                    && (drop.scattered()
+                                            ? inWorld > 0 && inWorld <= drop.most()
+                                            : drop.allows(inWorld));
                         });
     }
 
@@ -788,7 +787,7 @@ public final class TelekinesisShowcase {
         this.context.getInput().holdKeyFor(options -> options.keyDown, STEP_BACK_TICKS);
     }
 
-    private void fellTreeAndLookDown() {
+    private void fellTreeAndLookAtDrop() {
         this.fellTree(
                 () ->
                         ClientGameTestWaits.waitForServer(
@@ -799,10 +798,39 @@ public final class TelekinesisShowcase {
                                                 .isEmpty(),
                                 ACTION_TIMEOUT_TICKS,
                                 "the first log falls to the ground"));
-        this.context.waitTicks(WATCH_LEAVES_TICKS);
-        ClientGameTestPlayerActions.turnPitch(this.context, GROUND_PITCH, LOOK_DOWN_TICKS);
         this.waitForLeaves();
+        ClientGameTestWaits.waitForServer(
+                this.context,
+                this.server,
+                minecraftServer -> {
+                    final List<ItemEntity> items = this.dropped(player(minecraftServer));
+                    return !items.isEmpty() && items.stream().allMatch(Entity::onGround);
+                },
+                ACTION_TIMEOUT_TICKS,
+                "a drop of the leaves lies on the ground");
+        final Vec3 nearest =
+                this.server.computeOnServer(
+                        minecraftServer -> {
+                            final ServerPlayer player = player(minecraftServer);
+                            return this.dropped(player).stream()
+                                    .min(Comparator.comparingDouble(player::distanceToSqr))
+                                    .orElseThrow()
+                                    .position();
+                        });
+        ClientGameTestPlayerActions.turnTowards(this.context, nearest, LOOK_DOWN_TICKS);
         this.context.getInput().holdKeyFor(options -> options.keyDown, STEP_BACK_TICKS);
+        this.server.runOnServer(
+                minecraftServer -> {
+                    final ServerPlayer player = player(minecraftServer);
+                    final int onGround =
+                            this.dropped(player, Items.OAK_LOG).stream()
+                                    .mapToInt(log -> log.getItem().getCount())
+                                    .sum();
+                    check(
+                            onGround + player.getInventory().countItem(Items.OAK_LOG)
+                                    == this.trunk.size(),
+                            "Every log falls, and the player picks up only some");
+                });
     }
 
     private void fellTreeAndOpenInventory() {
@@ -938,6 +966,8 @@ public final class TelekinesisShowcase {
             this.context.getInput().pressKey(options -> options.keyAttack);
             this.context.waitTicks(CLICK_TICKS - 1);
         }
+        this.context.waitTicks(PUNCH_TICKS);
+        check(this.targetIsGone(), "Two clicks must break the target");
     }
 
     private void lightTnt() {
