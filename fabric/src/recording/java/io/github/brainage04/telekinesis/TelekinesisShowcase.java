@@ -30,7 +30,6 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.permissions.PermissionSet;
 import net.minecraft.server.players.NameAndId;
 import net.minecraft.util.RandomSource;
-import net.minecraft.util.valueproviders.ConstantInt;
 import net.minecraft.world.Container;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntitySpawnReason;
@@ -56,16 +55,12 @@ import net.minecraft.world.item.enchantment.Enchantments;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
-import net.minecraft.world.level.block.LeavesBlock;
 import net.minecraft.world.level.block.RespawnAnchorBlock;
 import net.minecraft.world.level.block.entity.ChestBlockEntity;
-import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.gamerules.GameRules;
 import net.minecraft.world.level.levelgen.Heightmap;
-import net.minecraft.world.level.levelgen.feature.TreeFeature;
-import net.minecraft.world.level.levelgen.feature.foliageplacers.BlobFoliagePlacer;
-import net.minecraft.world.level.levelgen.feature.trunkplacers.StraightTrunkPlacer;
 import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 
@@ -102,8 +97,8 @@ public final class TelekinesisShowcase {
 
     private static final double CUSHION_Z = 9.5D;
 
-    /** From here the axe reaches every log, and the leaf drops fall out of pickup range. */
-    private static final double TREE_STAND_Z = 13.05D;
+    /** From here the axe just reaches the top log, and every log falls out of pickup range. */
+    private static final double TREE_STAND_Z = 11.92D;
 
     private static final double TNT_STAND_Z = 12.5D;
     private static final double ANCHOR_STAND_Z = 10.9D;
@@ -133,29 +128,14 @@ public final class TelekinesisShowcase {
     private static final int TREE_TURN_TICKS = 12;
     private static final long OAK_SEED = 4L;
 
-    /** Only the top log is among the leaves, so the player sees every log from outside. */
-    private static final int TREE_LOGS = 4;
+    /** An oak's leaves start this many logs from the ground with this seed. */
+    private static final int BARE_LOGS = 3;
 
-    /**
-     * About 70 leaves, each with a chance of 7.5% to drop something (blocks/oak_leaves.json), so
-     * that a film without a single leaf drop is rare.
-     */
-    private static final int CROWN_RADIUS = 5;
+    /** The view on all that fell, down to the player's feet. */
+    private static final float FALLEN_TREE_PITCH = 24.0F;
 
-    private static final int CROWN_HEIGHT = 4;
-    private static final int CROWN_OFFSET = 3;
-
-    /**
-     * How far from a leaf's middle its drop may land, on both axes. It starts up to 0.25 away
-     * (Block.java:412) with a speed of up to 0.1 a tick (ItemEntity.java:66).
-     */
-    private static final double LEAF_DROP_SPREAD = 2.4D;
-
-    /** The view after the felling shows the lowest leaves and the ground below them. */
-    private static final float TREE_VIEW_PITCH = 12.0F;
-
-    /** The view hits the underside of the top log in front of the leaves around it. */
-    private static final double TOP_LOG_AIM_Z = 8.85D;
+    /** The edge of the top log's underside, just within the reach of 4.5 blocks. */
+    private static final double TOP_LOG_AIM_Z = 8.97D;
 
     private static final double ARRIVED = 0.01D;
     private static final double AT_YOUR_FEET = 0.5D;
@@ -341,7 +321,7 @@ public final class TelekinesisShowcase {
                         "Logs, then the leaf drops, go straight to you",
                         this::growTree,
                         List.of(),
-                        this::fellTree,
+                        this::fellTreeAndLookAtTheDrops,
                         this::fellTreeAndOpenInventory),
                 new Pair(
                         "mob",
@@ -515,18 +495,27 @@ public final class TelekinesisShowcase {
         final boolean hasRoom = inventory.getFreeSlot() >= 0;
         if (hasRoom) {
             for (int slot = 1; slot < Inventory.INVENTORY_SIZE; slot++) {
+                final ItemStack picked = inventory.getItem(slot);
                 check(
-                        inventory.getItem(slot).isEmpty(),
-                        id + ": the player picked up " + inventory.getItem(slot));
+                        picked.isEmpty() || isLeafDrop(picked),
+                        id + ": the player picked up " + picked);
             }
         }
         for (final ItemEntity drop : this.dropped(player)) {
+            if (isLeafDrop(drop.getItem())) {
+                continue;
+            }
             final String what = id + ": " + drop.getItem() + " at " + drop.position();
             final double gap = Math.sqrt(pickup.distanceToSqr(drop.getBoundingBox()));
             Telekinesis.LOGGER.info("{} is {} blocks out of pickup range", what, gap);
             check(gap > 0.0D || !hasRoom, what + " is in pickup range");
             check(isInPicture(player, drop.getBoundingBox().getCenter()), what + " is not in view");
         }
+    }
+
+    /** The crown reaches almost to the player, so its drops may land at the player's feet. */
+    private static boolean isLeafDrop(final ItemStack stack) {
+        return LEAF_DROPS.stream().anyMatch(stack::is);
     }
 
     private static boolean isInPicture(final ServerPlayer player, final Vec3 point) {
@@ -708,63 +697,25 @@ public final class TelekinesisShowcase {
         return stacks;
     }
 
-    /**
-     * The game's oak with its crown a little higher. At the trunk the player would pick up what
-     * falls, and from further away the leaves of an ordinary oak hide its upper logs.
-     */
     private void growTree(final ServerPlayer player) {
         final ServerLevel level = player.level();
-        final TreeFeature oak =
-                (TreeFeature)
-                        level.registryAccess()
-                                .lookupOrThrow(Registries.FEATURE)
-                                .getOrThrow(TreeFeatures.OAK)
-                                .value();
-        final TreeFeature tree =
-                new TreeFeature(
-                        oak.trunkProvider(),
-                        new StraightTrunkPlacer(TREE_LOGS, 0, 0),
-                        oak.foliageProvider(),
-                        new BlobFoliagePlacer(
-                                ConstantInt.of(CROWN_RADIUS),
-                                ConstantInt.of(CROWN_OFFSET),
-                                CROWN_HEIGHT),
-                        oak.rootPlacer(),
-                        oak.minimumSize(),
-                        oak.decorators(),
-                        oak.ignoreVines(),
-                        oak.belowTrunkProvider());
         check(
-                tree.place(
-                        level,
-                        level.getChunkSource().getGenerator(),
-                        RandomSource.create(OAK_SEED),
-                        this.target),
+                level.registryAccess()
+                        .lookupOrThrow(Registries.FEATURE)
+                        .getOrThrow(TreeFeatures.OAK)
+                        .value()
+                        .place(
+                                level,
+                                level.getChunkSource().getGenerator(),
+                                RandomSource.create(OAK_SEED),
+                                this.target),
                 "The oak must grow");
+        this.trunk =
+                Stream.iterate(this.target, BlockPos::above)
+                        .takeWhile(log -> level.getBlockState(log).is(Blocks.OAK_LOG))
+                        .toList();
         player.teleportTo(CENTRE_X, this.floor, TREE_STAND_Z);
-        player.setXRot(TREE_VIEW_PITCH);
-        for (final BlockPos pos :
-                BlockPos.betweenClosed(
-                        0, this.floor, 0, SITE_SIZE - 1, this.floor + SITE_HEIGHT, SITE_SIZE - 1)) {
-            final BlockState state = level.getBlockState(pos);
-            // The game sheds a leaf this far from every log by itself, not for the player.
-            if (state.is(Blocks.OAK_LEAVES)
-                    && (state.getValue(LeavesBlock.DISTANCE) == LeavesBlock.DECAY_DISTANCE
-                            || !this.dropsIntoPicture(player, pos))) {
-                level.setBlock(pos, Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS);
-            }
-        }
-        this.trunk = Stream.iterate(this.target, BlockPos::above).limit(TREE_LOGS).toList();
-        check(
-                this.trunk.stream().allMatch(log -> level.getBlockState(log).is(Blocks.OAK_LOG)),
-                "The oak must have " + TREE_LOGS + " logs");
         hold(player, new ItemStack(Items.DIAMOND_AXE));
-    }
-
-    private boolean dropsIntoPicture(final ServerPlayer player, final BlockPos leaf) {
-        final double x = Math.abs(leaf.getX() + 0.5D - CENTRE_X) + LEAF_DROP_SPREAD;
-        final double z = leaf.getZ() + 0.5D + LEAF_DROP_SPREAD;
-        return isInPicture(player, new Vec3(CENTRE_X + x, this.floor, z));
     }
 
     private void spawnHusk(final ServerPlayer player) {
@@ -852,18 +803,13 @@ public final class TelekinesisShowcase {
     private void placeTnt(final ServerPlayer player) {
         layBlastGround(player.level(), this.target);
         player.level().setBlockAndUpdate(this.target, Blocks.TNT.defaultBlockState());
-        fillChest(player.level(), blastChest(this.target), emeralds());
+        fillChest(player.level(), this.target.east(), emeralds());
         player.teleportTo(CENTRE_X, this.floor, TNT_STAND_Z);
         this.aim = new Vec3(CENTRE_X, this.floor + 0.9D, this.target.getZ() + 1.0D);
         this.blastStand =
                 BlastStand.behind(player, this.target.south(2), Vec3.atBottomCenterOf(this.target));
         wearBlastArmour(player);
         hold(player, new ItemStack(Items.FLINT_AND_STEEL));
-    }
-
-    /** Behind the blast and beside it, so that the player sees where all of its stacks land. */
-    private static BlockPos blastChest(final BlockPos blast) {
-        return blast.east(2).north(2);
     }
 
     /** Ground that no blast breaks, or its dirt would fly into pickup range. */
@@ -889,7 +835,7 @@ public final class TelekinesisShowcase {
                     .setBlockAndUpdate(
                             this.target.offset(x, 0, 1), Blocks.ENDER_CHEST.defaultBlockState());
         }
-        fillChest(player.level(), blastChest(anchor), emeralds());
+        fillChest(player.level(), anchor.east(), emeralds());
         player.teleportTo(CENTRE_X, this.floor, ANCHOR_STAND_Z);
         this.aim = Vec3.atCenterOf(anchor).add(0.0D, 0.4D, 0.0D);
         wearBlastArmour(player);
@@ -963,6 +909,15 @@ public final class TelekinesisShowcase {
                 "a diamond that does not fit lands at the player's feet");
     }
 
+    private void fellTreeAndLookAtTheDrops() {
+        this.fellTree();
+        ClientGameTestStages.allowClosingTurn(
+                this.context,
+                "the logs and leaf drops on the ground",
+                "they fall from a tree that is higher than the picture");
+        ClientGameTestPlayerActions.turnPitch(this.context, FALLEN_TREE_PITCH, TREE_TURN_TICKS);
+    }
+
     private void fellTreeAndOpenInventory() {
         this.fellTree();
         this.context.getInput().pressKey(options -> options.keyInventory);
@@ -973,9 +928,8 @@ public final class TelekinesisShowcase {
     private void fellTree() {
         ClientGameTestStages.allowTurn(
                 this.context,
-                "The view goes up the trunk with the axe, and back to where all falls");
+                "The view goes up the trunk with the axe, and down to what fell");
         this.fellTrunk();
-        ClientGameTestPlayerActions.turnPitch(this.context, TREE_VIEW_PITCH, TREE_TURN_TICKS);
         this.type("gamerule random_tick_speed " + LEAF_DECAY_TICK_SPEED);
         // The last leaves go at random, some of them out of view.
         ClientGameTestStages.hold(
@@ -998,7 +952,7 @@ public final class TelekinesisShowcase {
                     final ServerPlayer player = player(minecraftServer);
                     final boolean delivered = TelekinesisPlayerSettings.isEffective(player);
                     check(
-                            this.countTreeDrop(player, Items.OAK_LOG, delivered) == TREE_LOGS,
+                            this.countTreeDrop(player, Items.OAK_LOG, delivered) == this.trunk.size(),
                             "Every log goes where the caption says");
                     check(
                             LEAF_DROPS.stream()
@@ -1029,10 +983,15 @@ public final class TelekinesisShowcase {
         try {
             for (int index = 0; index < this.trunk.size(); index++) {
                 final BlockPos log = this.trunk.get(index);
+                // From the first leaves up, only a log's underside is free.
                 if (log.equals(this.trunk.getLast())) {
                     this.aimAtLog(log, new Vec3(CENTRE_X, log.getY(), TOP_LOG_AIM_Z));
                 } else {
-                    this.aimAtLog(log, Vec3.atCenterOf(log));
+                    this.aimAtLog(
+                            log,
+                            index < BARE_LOGS
+                                    ? Vec3.atCenterOf(log)
+                                    : Vec3.atBottomCenterOf(log));
                 }
                 this.context.waitFor(
                         client -> client.level.getBlockState(log).isAir(), ACTION_TIMEOUT_TICKS);
@@ -1053,15 +1012,19 @@ public final class TelekinesisShowcase {
         }
     }
 
-    /**
-     * The held axe may break the log before the turn ends. The crosshair was on it then, because
-     * nothing else breaks a block (Minecraft.java:1599-1604 in 26.3).
-     */
+    /** The held axe goes through the leaves in front of a log, and may break it during the turn. */
     private void aimAtLog(final BlockPos log, final Vec3 point) {
         ClientGameTestPlayerActions.lookAt(this.context, point);
-        if (!this.context.computeOnClient(client -> client.level.getBlockState(log).isAir())) {
-            ClientGameTestPlayerActions.requireLookingAtBlock(this.context, log);
-        }
+        check(
+                this.context.computeOnClient(
+                        client ->
+                                client.level.getBlockState(log).isAir()
+                                        || client.hitResult instanceof BlockHitResult hit
+                                                && (hit.getBlockPos().equals(log)
+                                                        || client.level
+                                                                .getBlockState(hit.getBlockPos())
+                                                                .is(Blocks.OAK_LEAVES))),
+                "The crosshair must be on the log at " + log + " or on leaves in front of it");
     }
 
     /** Punches the target until it is gone, one press per attack cooldown. */
