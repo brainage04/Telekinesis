@@ -977,18 +977,21 @@ public final class TelekinesisShowcase {
         this.fellTrunk();
         ClientGameTestPlayerActions.turnPitch(this.context, TREE_VIEW_PITCH, TREE_TURN_TICKS);
         this.type("gamerule random_tick_speed " + LEAF_DECAY_TICK_SPEED);
-        ClientGameTestWaits.waitForServer(
-                this.context,
-                this.server,
-                minecraftServer -> {
-                    final ServerPlayer player = player(minecraftServer);
-                    return player.level()
-                                    .getBlockStates(this.site())
-                                    .noneMatch(state -> state.is(Blocks.OAK_LEAVES))
-                            && this.dropped(player).stream().allMatch(Entity::onGround);
-                },
-                ACTION_TIMEOUT_TICKS,
-                "the leaves decay, and what they drop lies on the ground");
+        // The last leaves go at random, some of them out of view.
+        ClientGameTestStages.hold(
+                () ->
+                        ClientGameTestWaits.waitForServer(
+                                this.context,
+                                this.server,
+                                minecraftServer -> {
+                                    final ServerPlayer player = player(minecraftServer);
+                                    return player.level()
+                                                    .getBlockStates(this.site())
+                                                    .noneMatch(state -> state.is(Blocks.OAK_LEAVES))
+                                            && this.dropped(player).stream().allMatch(Entity::onGround);
+                                },
+                                ACTION_TIMEOUT_TICKS,
+                                "the leaves decay, and what they drop lies on the ground"));
         this.server.runOnServer(
                 minecraftServer -> {
                     final ServerPlayer player = player(minecraftServer);
