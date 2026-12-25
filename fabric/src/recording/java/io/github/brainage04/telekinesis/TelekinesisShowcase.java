@@ -113,6 +113,8 @@ public final class TelekinesisShowcase {
     private static final double AT_YOUR_FEET = 1.0D;
     private static final long STEP_GAP_MILLIS = 400L;
     private static final float LOOK_AROUND_PITCH = 20.0F;
+    private static final List<Item> LEAF_DROPS =
+            List.of(Items.OAK_SAPLING, Items.STICK, Items.APPLE);
     private static final int EMERALD_STACKS = 9;
     private static final int EMERALDS_A_STACK = 7;
 
@@ -411,7 +413,8 @@ public final class TelekinesisShowcase {
                         + drops
                         + (toPlayer ? " reach the player" : " stay in the world"));
         ClientGameTestStages.endStage(this.context, id);
-        if (!toPlayer) {
+        // The fire of a blast goes on burning what it scattered.
+        if (!toPlayer && drops.stream().noneMatch(Drop::scattered)) {
             this.server.runOnServer(
                     minecraftServer ->
                             check(
@@ -477,6 +480,10 @@ public final class TelekinesisShowcase {
         return player.level()
                 .getEntitiesOfClass(
                         ItemEntity.class, this.site(), entity -> entity.getItem().is(item));
+    }
+
+    private List<ItemEntity> leafDrops(final ServerPlayer player) {
+        return LEAF_DROPS.stream().flatMap(item -> this.dropped(player, item).stream()).toList();
     }
 
     private AABB site() {
@@ -803,7 +810,7 @@ public final class TelekinesisShowcase {
                 this.context,
                 this.server,
                 minecraftServer -> {
-                    final List<ItemEntity> items = this.dropped(player(minecraftServer));
+                    final List<ItemEntity> items = this.leafDrops(player(minecraftServer));
                     return !items.isEmpty() && items.stream().allMatch(Entity::onGround);
                 },
                 ACTION_TIMEOUT_TICKS,
@@ -812,7 +819,7 @@ public final class TelekinesisShowcase {
                 this.server.computeOnServer(
                         minecraftServer -> {
                             final ServerPlayer player = player(minecraftServer);
-                            return this.dropped(player).stream()
+                            return this.leafDrops(player).stream()
                                     .min(Comparator.comparingDouble(player::distanceToSqr))
                                     .orElseThrow()
                                     .position();
@@ -830,6 +837,7 @@ public final class TelekinesisShowcase {
                             onGround + player.getInventory().countItem(Items.OAK_LOG)
                                     == this.trunk.size(),
                             "Every log falls, and the player picks up only some");
+                    check(!this.leafDrops(player).isEmpty(), "A leaf drop still lies there");
                 });
     }
 
@@ -842,10 +850,7 @@ public final class TelekinesisShowcase {
                 minecraftServer -> {
                     final var inventory = player(minecraftServer).getInventory();
                     return inventory.countItem(Items.OAK_LOG) == this.trunk.size()
-                            && inventory.countItem(Items.OAK_SAPLING)
-                                            + inventory.countItem(Items.STICK)
-                                            + inventory.countItem(Items.APPLE)
-                                    > 0;
+                            && LEAF_DROPS.stream().mapToInt(inventory::countItem).sum() > 0;
                 },
                 ACTION_TIMEOUT_TICKS,
                 "every log and at least one leaf drop reach the feller");
