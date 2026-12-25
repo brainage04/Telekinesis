@@ -927,8 +927,7 @@ public final class TelekinesisShowcase {
     /** Fells the tree from bottom to top without a step, then lets the game shed its leaves. */
     private void fellTree() {
         ClientGameTestStages.allowTurn(
-                this.context,
-                "The view goes up the trunk with the axe, and down to what fell");
+                this.context, "The view goes up the trunk with the axe, and down to what fell");
         this.fellTrunk();
         this.type("gamerule random_tick_speed " + LEAF_DECAY_TICK_SPEED);
         // The last leaves go at random, some of them out of view.
@@ -952,7 +951,8 @@ public final class TelekinesisShowcase {
                     final ServerPlayer player = player(minecraftServer);
                     final boolean delivered = TelekinesisPlayerSettings.isEffective(player);
                     check(
-                            this.countTreeDrop(player, Items.OAK_LOG, delivered) == this.trunk.size(),
+                            this.countTreeDrop(player, Items.OAK_LOG, delivered)
+                                    == this.trunk.size(),
                             "Every log goes where the caption says");
                     check(
                             LEAF_DROPS.stream()
@@ -989,9 +989,7 @@ public final class TelekinesisShowcase {
                 } else {
                     this.aimAtLog(
                             log,
-                            index < BARE_LOGS
-                                    ? Vec3.atCenterOf(log)
-                                    : Vec3.atBottomCenterOf(log));
+                            index < BARE_LOGS ? Vec3.atCenterOf(log) : Vec3.atBottomCenterOf(log));
                 }
                 this.context.waitFor(
                         client -> client.level.getBlockState(log).isAir(), ACTION_TIMEOUT_TICKS);
