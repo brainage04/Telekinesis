@@ -1,22 +1,22 @@
 package io.github.brainage04.telekinesis;
 
-import com.mojang.blaze3d.platform.InputConstants;
+import io.github.brainage04.minecraftmodconventions.BlastStand;
 import io.github.brainage04.minecraftmodconventions.ClientGameTestCommands;
 import io.github.brainage04.minecraftmodconventions.ClientGameTestPlayerActions;
 import io.github.brainage04.minecraftmodconventions.ClientGameTestRecorder;
 import io.github.brainage04.minecraftmodconventions.ClientGameTestStages;
 import io.github.brainage04.minecraftmodconventions.ClientGameTestWaits;
+import io.github.brainage04.minecraftmodconventions.ShowcaseStandard;
 import io.github.brainage04.telekinesis.config.TelekinesisConfigManager;
-import java.util.ArrayList;
-import java.util.Comparator;
+import io.github.brainage04.telekinesis.player.TelekinesisPlayerSettings;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.function.Consumer;
+import java.util.stream.Stream;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestDedicatedServerContext;
 import net.minecraft.SharedConstants;
-import net.minecraft.client.gui.screens.inventory.InventoryScreen;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.Registries;
@@ -28,6 +28,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.permissions.PermissionSet;
 import net.minecraft.server.players.NameAndId;
 import net.minecraft.util.RandomSource;
+import net.minecraft.util.valueproviders.ConstantInt;
 import net.minecraft.world.Container;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntitySpawnReason;
@@ -57,8 +58,12 @@ import net.minecraft.world.level.block.RespawnAnchorBlock;
 import net.minecraft.world.level.block.entity.ChestBlockEntity;
 import net.minecraft.world.level.gamerules.GameRules;
 import net.minecraft.world.level.levelgen.Heightmap;
+import net.minecraft.world.level.levelgen.feature.TreeFeature;
+import net.minecraft.world.level.levelgen.feature.foliageplacers.BlobFoliagePlacer;
+import net.minecraft.world.level.levelgen.feature.trunkplacers.StraightTrunkPlacer;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
+import org.jetbrains.annotations.Nullable;
 
 /**
  * The showcase film. Each feature is a pair of stages at one site: the same view, tool and input
@@ -70,14 +75,34 @@ public final class TelekinesisShowcase {
     private static final float NORTH = 180.0F;
     private static final double CENTRE_X = 8.5D;
 
-    /** As far back as an item frame can be reached from, so no vanilla drop is picked up. */
-    private static final double STAND_Z = 10.9D;
+    /**
+     * No vanilla drop gets into pickup range here, so no scene has to step back. A player picks up
+     * what touches the box one block around it (Player.java:463), whose near side is at 10.8. A
+     * chest's stack starts at 8.875 at most, flies at 0.115 blocks a tick at most
+     * (Containers.java:32-46) and lies still after 1.78 blocks, so its near side is at 10.78 at
+     * most. Every other drop starts slower or lower.
+     */
+    private static final double STAND_Z = 12.1D;
 
-    /** What a container held has no pickup delay (Containers.java:32-46). */
-    private static final double CONTAINER_STAND_Z = 11.5D;
+    /** The reach of an attack, three blocks, ends here for something flat on the wall. */
+    private static final double HANGING_STAND_Z = 12.035D;
 
-    private static final double TNT_STAND_Z = 6.5D;
-    private static final double TNT_SAFE_DISTANCE = 7.0D;
+    /**
+     * Entities stand as near to the player as their cell lets them: a vehicle's cargo starts inside
+     * the cell, wherever the vehicle stands in it.
+     */
+    private static final double ENTITY_Z = 8.95D;
+
+    private static final double CUSHION_Z = 9.5D;
+
+    /** From here the axe reaches every log, and the leaf drops fall out of pickup range. */
+    private static final double TREE_STAND_Z = 12.9D;
+
+    private static final double TNT_STAND_Z = 12.5D;
+    private static final double ANCHOR_STAND_Z = 10.9D;
+
+    /** The view shows the ore in the floor and, above the hotbar, the player's own feet. */
+    private static final double ORE_IN_FLOOR_AIM_Z = 11.3D;
 
     /** The site is one chunk, so no stage loads another. */
     private static final int SITE_SIZE = 16;
@@ -99,27 +124,42 @@ public final class TelekinesisShowcase {
     private static final int CLICK_TICKS = SharedConstants.TICKS_PER_SECOND / 5;
     private static final int LEAF_DECAY_TICK_SPEED = 600;
     private static final long OAK_SEED = 4L;
-    private static final double TRUNK_WALK_END_Z = 8.8D;
 
-    /** The gap they leave is high enough to walk into. */
-    private static final int LOGS_BROKEN_FROM_OUTSIDE = 3;
+    /** Only the top log is among the leaves, so the player sees every log from outside. */
+    private static final int TREE_LOGS = 4;
 
-    /** The top log of a taller oak is out of reach from under the trunk. */
-    private static final int MAX_TREE_LOGS = 7;
+    private static final int CROWN_RADIUS = 3;
+    private static final int CROWN_HEIGHT = 3;
+    private static final int CROWN_OFFSET = 2;
 
-    /** Blocks a tick, too slow to see. */
-    private static final double STANDING_SPEED = 0.01D;
+    /** The leaves of the crown nearest to the player would drop into pickup range. */
+    private static final int CROWN_NEAR_Z = 10;
 
-    private static final int LOOK_DOWN_TICKS = 12;
-    private static final int STEP_BACK_TICKS = 7;
+    /** The view hits the underside of the top log in front of the leaves around it. */
+    private static final double TOP_LOG_AIM_Z = 8.85D;
+
     private static final double ARRIVED = 0.01D;
-    private static final double AT_YOUR_FEET = 1.0D;
-    private static final long STEP_GAP_MILLIS = 400L;
+    private static final double AT_YOUR_FEET = 0.5D;
+
+    /** Player.aiStep reaches this far for items (Player.java:463). */
+    private static final Vec3 PICKUP_REACH = new Vec3(1.0D, 0.5D, 1.0D);
+
+    /** Half the height of the picture one block ahead of the camera. */
+    private static final double HALF_PICTURE =
+            Math.tan(Math.toRadians(ShowcaseStandard.DEFAULT_FOV / 2.0D));
+
+    /** The hotbar, the hearts and the armour cover the lowest 49 of the picture's 360 pixels. */
+    private static final double ABOVE_HOTBAR = 1.0D - 2.0D * 49.0D / 360.0D;
+
+    private static final double PICTURE_ASPECT =
+            (double) ShowcaseStandard.SHOWCASE_WIDTH / ShowcaseStandard.SHOWCASE_HEIGHT;
     private static final float LOOK_AROUND_PITCH = 20.0F;
     private static final List<Item> LEAF_DROPS =
             List.of(Items.OAK_SAPLING, Items.STICK, Items.APPLE);
     private static final int EMERALD_STACKS = 9;
     private static final int EMERALDS_A_STACK = 7;
+    private static final String EACH_FEATURE_HAS_ITS_OWN_VIEW =
+            "Another thing to break, which the view is on from the start";
 
     private final ClientGameTestContext context;
     private final TestDedicatedServerContext server;
@@ -129,6 +169,7 @@ public final class TelekinesisShowcase {
     private Vec3 aim = Vec3.ZERO;
     private int targetId;
     private List<BlockPos> trunk = List.of();
+    private @Nullable BlastStand blastStand;
 
     private TelekinesisShowcase(
             final ClientGameTestContext context,
@@ -198,7 +239,7 @@ public final class TelekinesisShowcase {
                         "Vanilla behavior (the diamond stays at the ore)",
                         "The diamond drops at your feet",
                         player -> {
-                            this.placeOre(player);
+                            this.placeOreInFloor(player);
                             for (int slot = 1; slot < Inventory.INVENTORY_SIZE; slot++) {
                                 player.getInventory()
                                         .setItem(
@@ -211,7 +252,7 @@ public final class TelekinesisShowcase {
                         },
                         List.of(Drop.withFortune(Items.DIAMOND)),
                         this::mineAndLeaveAtTheOre,
-                        this::mineAndStepBack);
+                        this::mineAndDropAtYourFeet);
         this.stage(full, full.id() + ".off", full.off(), "disable", false, full.playOff());
         this.stage(full, full.id() + ".on", full.on(), "enable", false, full.playOn());
         final Pair everyone =
@@ -222,7 +263,7 @@ public final class TelekinesisShowcase {
                         "On for everyone: the diamonds go straight to you",
                         this::placeOre,
                         List.of(Drop.withFortune(Items.DIAMOND)),
-                        () -> this.thenStepBack(this::mineTarget),
+                        this::mineTarget,
                         this::mineTarget);
         this.stage(
                 everyone,
@@ -249,7 +290,7 @@ public final class TelekinesisShowcase {
                         "The diamonds and the XP go straight to you",
                         this::placeOre,
                         List.of(Drop.withFortune(Items.DIAMOND)),
-                        () -> this.thenStepBack(this::mineTarget),
+                        this::mineTarget,
                         () -> {
                             this.mineTarget();
                             this.expectExperience();
@@ -265,7 +306,7 @@ public final class TelekinesisShowcase {
                                 Drop.exactly(Items.DIAMOND, 3),
                                 Drop.exactly(Items.EMERALD, 12),
                                 Drop.exactly(Items.IRON_INGOT, 16)),
-                        () -> this.thenStepBack(this::mineTarget),
+                        this::mineTarget,
                         this::mineTarget),
                 new Pair(
                         "tree",
@@ -274,8 +315,8 @@ public final class TelekinesisShowcase {
                         "Logs, then the leaf drops, go straight to you",
                         this::growTree,
                         List.of(),
-                        this::fellTreeAndLookAtDrop,
-                        this::fellTreeAndOpenInventory),
+                        this::fellTree,
+                        this::fellTree),
                 new Pair(
                         "mob",
                         "Killing a mob",
@@ -283,7 +324,7 @@ public final class TelekinesisShowcase {
                         "Its loot, sword and XP go straight to you",
                         this::spawnHusk,
                         List.of(Drop.exactly(Items.IRON_SWORD, 1)),
-                        () -> this.thenStepBack(this::punchTarget),
+                        this::punchTarget,
                         () -> {
                             this.punchTarget();
                             this.expectExperience();
@@ -295,7 +336,7 @@ public final class TelekinesisShowcase {
                         "The diamond, then the frame, go straight to you",
                         this::hangFrame,
                         List.of(Drop.exactly(Items.DIAMOND, 1), Drop.exactly(Items.ITEM_FRAME, 1)),
-                        () -> this.thenStepBack(this::doubleClick),
+                        this::doubleClick,
                         this::doubleClick),
                 new Pair(
                         "painting",
@@ -304,7 +345,7 @@ public final class TelekinesisShowcase {
                         "The painting goes straight to you",
                         this::hangPainting,
                         List.of(Drop.exactly(Items.PAINTING, 1)),
-                        () -> this.thenStepBack(this::punchTarget),
+                        this::punchTarget,
                         this::punchTarget),
                 new Pair(
                         "armour-stand",
@@ -316,7 +357,7 @@ public final class TelekinesisShowcase {
                                 Drop.exactly(Items.ARMOR_STAND, 1),
                                 Drop.exactly(Items.IRON_HELMET, 1),
                                 Drop.exactly(Items.IRON_CHESTPLATE, 1)),
-                        () -> this.thenStepBack(this::doubleClick),
+                        this::doubleClick,
                         this::doubleClick),
                 new Pair(
                         "cushion",
@@ -325,7 +366,7 @@ public final class TelekinesisShowcase {
                         "The cushion goes straight to you",
                         this::placeCushion,
                         List.of(Drop.exactly(Items.CUSHION.pick(DyeColor.LIGHT_BLUE), 1)),
-                        () -> this.thenStepBack(this::punchTarget),
+                        this::punchTarget,
                         this::punchTarget),
                 new Pair(
                         "chest-boat",
@@ -336,7 +377,7 @@ public final class TelekinesisShowcase {
                         List.of(
                                 Drop.exactly(Items.OAK_CHEST_BOAT, 1),
                                 Drop.exactly(Items.EMERALD, 3)),
-                        () -> this.thenStepBack(this::punchTarget),
+                        this::punchTarget,
                         this::punchTarget),
                 new Pair(
                         "chest-minecart",
@@ -347,7 +388,7 @@ public final class TelekinesisShowcase {
                         List.of(
                                 Drop.exactly(Items.CHEST_MINECART, 1),
                                 Drop.exactly(Items.EMERALD, 3)),
-                        () -> this.thenStepBack(this::punchTarget),
+                        this::punchTarget,
                         this::punchTarget),
                 new Pair(
                         "tnt",
@@ -390,11 +431,16 @@ public final class TelekinesisShowcase {
                 LOAD_TIMEOUT_TICKS);
         this.context.waitTicks(TOOL_NAME_TICKS);
         this.drawWholeView();
+        // The last scene's smoke can outlive the cut.
+        this.context.runOnClient(client -> client.particleEngine.clearParticles());
         ClientGameTestPlayerActions.lookAt(this.context, this.aim);
         ClientGameTestCommands.clearChat(this.context);
 
         final String id = "telekinesis." + name;
         ClientGameTestStages.markStage(id);
+        if (name.endsWith(".off")) {
+            ClientGameTestStages.allowNewStart(this.context, EACH_FEATURE_HAS_ITS_OWN_VIEW);
+        }
         ClientGameTestRecorder.showStep(this.context, id, pair.title(), subtitle);
         final String line = "telekinesis " + switched;
         this.type(line);
@@ -416,17 +462,50 @@ public final class TelekinesisShowcase {
                         + drops
                         + (toPlayer ? " reach the player" : " stay in the world"));
         ClientGameTestStages.endStage(this.context, id);
-        // The fire of a blast goes on burning what it scattered.
-        if (!toPlayer && drops.stream().noneMatch(Drop::scattered)) {
-            this.server.runOnServer(
-                    minecraftServer ->
-                            check(
-                                    this.reached(player(minecraftServer), drops, false),
-                                    id + ": the drops must lie there to the end of the scene"));
+        this.server.runOnServer(
+                minecraftServer -> {
+                    final ServerPlayer player = player(minecraftServer);
+                    if (!toPlayer) {
+                        // The fire of a blast goes on burning what it scattered.
+                        check(
+                                drops.stream().anyMatch(Drop::scattered)
+                                        || this.reached(player, drops, false),
+                                id + ": the drops must lie there to the end of the scene");
+                        this.checkDropsInPicture(player, id);
+                    }
+                    if (this.blastStand != null) {
+                        this.blastStand.requireUnharmed(player);
+                    }
+                });
+    }
+
+    /**
+     * Every drop lies in the picture, and out of pickup range unless the inventory has no room for
+     * it.
+     */
+    private void checkDropsInPicture(final ServerPlayer player, final String id) {
+        final AABB pickup =
+                player.getBoundingBox().inflate(PICKUP_REACH.x, PICKUP_REACH.y, PICKUP_REACH.z);
+        final boolean hasRoom = player.getInventory().getFreeSlot() >= 0;
+        for (final ItemEntity drop : this.dropped(player)) {
+            final String what = id + ": " + drop.getItem() + " at " + drop.position();
+            final double gap = Math.sqrt(pickup.distanceToSqr(drop.getBoundingBox()));
+            Telekinesis.LOGGER.info("{} is {} blocks out of pickup range", what, gap);
+            check(gap > 0.0D || !hasRoom, what + " is in pickup range");
+            check(isInPicture(player, drop.getBoundingBox().getCenter()), what + " is not in view");
         }
-        if (this.context.computeOnClient(client -> client.gui.screen() != null)) {
-            this.context.getInput().pressKey(InputConstants.KEY_ESCAPE);
-        }
+    }
+
+    private static boolean isInPicture(final ServerPlayer player, final Vec3 point) {
+        final Vec3 towards = point.subtract(player.getEyePosition());
+        final Vec3 ahead = player.getLookAngle();
+        final Vec3 up = player.getUpVector(1.0F);
+        final double half = HALF_PICTURE * towards.dot(ahead);
+        final double height = towards.dot(up);
+        return half > 0.0D
+                && Math.abs(towards.dot(ahead.cross(up))) < half * PICTURE_ASPECT
+                && height < half
+                && height > -half * ABOVE_HOTBAR;
     }
 
     private void drawWholeView() {
@@ -483,10 +562,6 @@ public final class TelekinesisShowcase {
         return player.level()
                 .getEntitiesOfClass(
                         ItemEntity.class, this.site(), entity -> entity.getItem().is(item));
-    }
-
-    private List<ItemEntity> leafDrops(final ServerPlayer player) {
-        return LEAF_DROPS.stream().flatMap(item -> this.dropped(player, item).stream()).toList();
     }
 
     private AABB site() {
@@ -547,13 +622,27 @@ public final class TelekinesisShowcase {
         player.teleportTo(level, CENTRE_X, this.floor, STAND_Z, Set.of(), NORTH, 0.0F, true);
         player.setDeltaMovement(Vec3.ZERO);
         this.aim = Vec3.atCenterOf(this.target);
+        this.blastStand = null;
         pair.build().accept(player);
         return new Arrival(player.position(), player.getMainHandItem().copy());
     }
 
     private void placeOre(final ServerPlayer player) {
-        player.level().setBlockAndUpdate(this.target, Blocks.DIAMOND_ORE.defaultBlockState());
+        this.placeOre(player, this.target);
+    }
+
+    private void placeOre(final ServerPlayer player, final BlockPos ore) {
+        player.level().setBlockAndUpdate(ore, Blocks.DIAMOND_ORE.defaultBlockState());
         hold(player, enchanted(player, Items.DIAMOND_PICKAXE, Enchantments.FORTUNE));
+    }
+
+    private void placeOreInFloor(final ServerPlayer player) {
+        this.aim = new Vec3(CENTRE_X, this.floor, ORE_IN_FLOOR_AIM_Z);
+        this.placeOre(player, this.oreInFloor());
+    }
+
+    private BlockPos oreInFloor() {
+        return BlockPos.containing(CENTRE_X, this.floor - 1.0D, ORE_IN_FLOOR_AIM_Z);
     }
 
     private void placeChest(final ServerPlayer player) {
@@ -563,7 +652,6 @@ public final class TelekinesisShowcase {
                 new ItemStack(Items.DIAMOND, 3),
                 new ItemStack(Items.EMERALD, 12),
                 new ItemStack(Items.IRON_INGOT, 16));
-        player.teleportTo(CENTRE_X, this.floor, CONTAINER_STAND_Z);
         hold(player, new ItemStack(Items.DIAMOND_AXE));
     }
 
@@ -586,34 +674,61 @@ public final class TelekinesisShowcase {
         return stacks;
     }
 
+    /**
+     * The game's oak with its crown a little higher. At the trunk the player would pick up what
+     * falls, and from further away the leaves of an ordinary oak hide its upper logs.
+     */
     private void growTree(final ServerPlayer player) {
         final ServerLevel level = player.level();
+        final TreeFeature oak =
+                (TreeFeature)
+                        level.registryAccess()
+                                .lookupOrThrow(Registries.FEATURE)
+                                .getOrThrow(TreeFeatures.OAK)
+                                .value();
+        final TreeFeature tree =
+                new TreeFeature(
+                        oak.trunkProvider(),
+                        new StraightTrunkPlacer(TREE_LOGS, 0, 0),
+                        oak.foliageProvider(),
+                        new BlobFoliagePlacer(
+                                ConstantInt.of(CROWN_RADIUS),
+                                ConstantInt.of(CROWN_OFFSET),
+                                CROWN_HEIGHT),
+                        oak.rootPlacer(),
+                        oak.minimumSize(),
+                        oak.decorators(),
+                        oak.ignoreVines(),
+                        oak.belowTrunkProvider());
         check(
-                level.registryAccess()
-                        .lookupOrThrow(Registries.FEATURE)
-                        .getOrThrow(TreeFeatures.OAK)
-                        .value()
-                        .place(
-                                level,
-                                level.getChunkSource().getGenerator(),
-                                RandomSource.create(OAK_SEED),
-                                this.target),
+                tree.place(
+                        level,
+                        level.getChunkSource().getGenerator(),
+                        RandomSource.create(OAK_SEED),
+                        this.target),
                 "The oak must grow");
-        final List<BlockPos> logs = new ArrayList<>();
-        for (BlockPos log = this.target;
-                level.getBlockState(log).is(Blocks.OAK_LOG);
-                log = log.above()) {
-            logs.add(log);
+        for (final BlockPos pos :
+                BlockPos.betweenClosed(
+                        0,
+                        this.floor,
+                        CROWN_NEAR_Z,
+                        SITE_SIZE - 1,
+                        this.floor + SITE_HEIGHT,
+                        SITE_SIZE - 1)) {
+            if (level.getBlockState(pos).is(Blocks.OAK_LEAVES)) {
+                level.setBlock(pos, Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS);
+            }
         }
+        this.trunk = Stream.iterate(this.target, BlockPos::above).limit(TREE_LOGS).toList();
         check(
-                logs.size() > LOGS_BROKEN_FROM_OUTSIDE && logs.size() <= MAX_TREE_LOGS,
-                "The axe must reach every log, and the player walk under the trunk: " + logs);
-        this.trunk = List.copyOf(logs);
+                this.trunk.stream().allMatch(log -> level.getBlockState(log).is(Blocks.OAK_LOG)),
+                "The oak must have " + TREE_LOGS + " logs");
+        player.teleportTo(CENTRE_X, this.floor, TREE_STAND_Z);
         hold(player, new ItemStack(Items.DIAMOND_AXE));
     }
 
     private void spawnHusk(final ServerPlayer player) {
-        final Husk husk = this.spawn(player, EntityTypes.HUSK, 1.1D);
+        final Husk husk = this.spawn(player, EntityTypes.HUSK, ENTITY_Z, 1.1D);
         husk.setNoAi(true);
         husk.setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(Items.IRON_SWORD));
         husk.setDropChance(EquipmentSlot.MAINHAND, 2.0F);
@@ -643,7 +758,7 @@ public final class TelekinesisShowcase {
 
     /** Builds a wall behind the target and returns the place in front of it at eye level. */
     private BlockPos wall(final ServerLevel level) {
-        final BlockPos middle = this.target.north().above();
+        final BlockPos middle = this.target.above();
         for (BlockPos pos :
                 BlockPos.betweenClosed(middle.offset(-1, -1, 0), middle.offset(1, 1, 0))) {
             level.setBlockAndUpdate(pos, Blocks.OAK_PLANKS.defaultBlockState());
@@ -654,34 +769,37 @@ public final class TelekinesisShowcase {
     private void hang(final ServerPlayer player, final Entity hanging) {
         check(player.level().addFreshEntity(hanging), "The picture must hang");
         this.targetId = hanging.getId();
-        this.aim = new Vec3(CENTRE_X, this.floor + 1.5D, this.target.getZ() + 0.03D);
+        this.aim = new Vec3(CENTRE_X, this.floor + 1.5D, this.target.getZ() + 1.03D);
+        player.teleportTo(CENTRE_X, this.floor, HANGING_STAND_Z);
         hold(player, new ItemStack(Items.IRON_SWORD));
     }
 
     private void placeArmourStand(final ServerPlayer player) {
-        final ArmorStand stand = this.spawn(player, EntityTypes.ARMOR_STAND, 1.0D);
+        final ArmorStand stand = this.spawn(player, EntityTypes.ARMOR_STAND, ENTITY_Z, 1.3D);
         stand.setItemSlot(EquipmentSlot.HEAD, new ItemStack(Items.IRON_HELMET));
         stand.setItemSlot(EquipmentSlot.CHEST, new ItemStack(Items.IRON_CHESTPLATE));
         hold(player, new ItemStack(Items.IRON_SWORD));
     }
 
     private void placeCushion(final ServerPlayer player) {
-        this.spawn(player, EntityTypes.CUSHION, 0.25D).setColor(DyeColor.LIGHT_BLUE);
+        this.spawn(player, EntityTypes.CUSHION, CUSHION_Z, 0.25D).setColor(DyeColor.LIGHT_BLUE);
         hold(player, new ItemStack(Items.IRON_SWORD));
     }
 
     private <T extends Entity & Container> void placeVehicle(
             final ServerPlayer player, final EntityType<T> type) {
-        this.spawn(player, type, 0.3D).setItem(0, new ItemStack(Items.EMERALD, 3));
-        player.teleportTo(CENTRE_X, this.floor, CONTAINER_STAND_Z);
+        this.spawn(player, type, ENTITY_Z, 0.3D).setItem(0, new ItemStack(Items.EMERALD, 3));
         hold(player, new ItemStack(Items.DIAMOND_SWORD));
     }
 
     private <T extends Entity> T spawn(
-            final ServerPlayer player, final EntityType<T> type, final double aimHeight) {
+            final ServerPlayer player,
+            final EntityType<T> type,
+            final double z,
+            final double aimHeight) {
         final T entity = type.create(player.level(), EntitySpawnReason.COMMAND);
         check(entity != null, "Could not create " + type);
-        final Vec3 at = Vec3.atBottomCenterOf(this.target);
+        final Vec3 at = new Vec3(CENTRE_X, this.floor, z);
         entity.snapTo(at.x, at.y, at.z, 0.0F, 0.0F);
         entity.setYHeadRot(0.0F);
         entity.setYBodyRot(0.0F);
@@ -692,12 +810,24 @@ public final class TelekinesisShowcase {
     }
 
     private void placeTnt(final ServerPlayer player) {
-        final BlockPos tnt = this.target.north(5);
-        player.level().setBlockAndUpdate(tnt, Blocks.TNT.defaultBlockState());
-        fillChest(player.level(), tnt.east(), emeralds());
+        layBlastGround(player.level(), this.target);
+        player.level().setBlockAndUpdate(this.target, Blocks.TNT.defaultBlockState());
+        fillChest(player.level(), this.target.east(2), emeralds());
         player.teleportTo(CENTRE_X, this.floor, TNT_STAND_Z);
-        this.aim = Vec3.atCenterOf(tnt);
+        this.aim = new Vec3(CENTRE_X, this.floor + 0.9D, this.target.getZ() + 1.0D);
+        this.blastStand =
+                BlastStand.behind(
+                        player, this.target.south(2), Vec3.atBottomCenterOf(this.target));
+        wearBlastArmour(player);
         hold(player, new ItemStack(Items.FLINT_AND_STEEL));
+    }
+
+    /** Ground that no blast breaks, or its dirt would fly into pickup range. */
+    private static void layBlastGround(final ServerLevel level, final BlockPos blast) {
+        for (final BlockPos ground :
+                BlockPos.betweenClosed(blast.offset(-6, -1, -4), blast.offset(6, -1, 7))) {
+            level.setBlockAndUpdate(ground, Blocks.OBSIDIAN.defaultBlockState());
+        }
     }
 
     private void placeAnchor(final ServerPlayer player) {
@@ -709,16 +839,14 @@ public final class TelekinesisShowcase {
                                 .defaultBlockState()
                                 .setValue(RespawnAnchorBlock.CHARGE, 4));
         // The chests keep the fire of the blast off the player.
-        for (BlockPos ground :
-                BlockPos.betweenClosed(anchor.offset(-6, -1, -4), anchor.offset(6, -1, 7))) {
-            player.level().setBlockAndUpdate(ground, Blocks.OBSIDIAN.defaultBlockState());
-        }
+        layBlastGround(player.level(), anchor);
         for (int x = -2; x <= 2; x++) {
             player.level()
                     .setBlockAndUpdate(
                             this.target.offset(x, 0, 1), Blocks.ENDER_CHEST.defaultBlockState());
         }
         fillChest(player.level(), anchor.east(2), emeralds());
+        player.teleportTo(CENTRE_X, this.floor, ANCHOR_STAND_Z);
         this.aim = Vec3.atCenterOf(anchor).add(0.0D, 0.4D, 0.0D);
         wearBlastArmour(player);
     }
@@ -751,15 +879,9 @@ public final class TelekinesisShowcase {
                 "the experience goes to the player");
     }
 
-    /** Vanilla drops may roll to the player's feet. */
-    private void thenStepBack(final Runnable play) {
-        play.run();
-        this.context.getInput().holdKeyFor(options -> options.keyDown, STEP_BACK_TICKS);
-    }
-
     private void mineAndLeaveAtTheOre() {
-        this.mineTarget();
-        final Vec3 ore = Vec3.atCenterOf(this.target);
+        ClientGameTestPlayerActions.mine(this.context, this.oreInFloor());
+        final Vec3 ore = Vec3.atCenterOf(this.oreInFloor());
         ClientGameTestWaits.waitForServer(
                 this.context,
                 this.server,
@@ -777,8 +899,8 @@ public final class TelekinesisShowcase {
                 "without the mod the diamonds stay at the ore");
     }
 
-    private void mineAndStepBack() {
-        this.mineTarget();
+    private void mineAndDropAtYourFeet() {
+        ClientGameTestPlayerActions.mine(this.context, this.oreInFloor());
         ClientGameTestWaits.waitForServer(
                 this.context,
                 this.server,
@@ -795,151 +917,81 @@ public final class TelekinesisShowcase {
                 },
                 ACTION_TIMEOUT_TICKS,
                 "a diamond that does not fit lands at the player's feet");
-        ClientGameTestWaits.holdFor(this.context, STEP_GAP_MILLIS);
-        this.context.getInput().holdKeyFor(options -> options.keyDown, STEP_BACK_TICKS);
     }
 
-    private void fellTreeAndLookAtDrop() {
-        this.fellTree(
-                () ->
-                        ClientGameTestWaits.waitForServer(
-                                this.context,
-                                this.server,
-                                minecraftServer ->
-                                        !this.dropped(player(minecraftServer), Items.OAK_LOG)
-                                                .isEmpty(),
-                                ACTION_TIMEOUT_TICKS,
-                                "the first log falls to the ground"));
-        this.waitForLeaves();
+    /** Fells the tree from bottom to top without a step, then lets the game shed its leaves. */
+    private void fellTree() {
+        ClientGameTestStages.allowTurn(
+                this.context, "The view goes up the trunk with the axe, and back to where all falls");
+        this.fellTrunk();
+        ClientGameTestPlayerActions.lookAt(this.context, Vec3.atCenterOf(this.target.above()));
+        this.type("gamerule random_tick_speed " + LEAF_DECAY_TICK_SPEED);
         ClientGameTestWaits.waitForServer(
                 this.context,
                 this.server,
                 minecraftServer -> {
-                    final List<ItemEntity> items = this.leafDrops(player(minecraftServer));
-                    return !items.isEmpty() && items.stream().allMatch(Entity::onGround);
+                    final ServerPlayer player = player(minecraftServer);
+                    return player.level()
+                                    .getBlockStates(this.site())
+                                    .noneMatch(state -> state.is(Blocks.OAK_LEAVES))
+                            && this.dropped(player).stream().allMatch(Entity::onGround);
                 },
                 ACTION_TIMEOUT_TICKS,
-                "a drop of the leaves lies on the ground");
-        final Vec3 nearest =
-                this.server.computeOnServer(
-                        minecraftServer -> {
-                            final ServerPlayer player = player(minecraftServer);
-                            return this.leafDrops(player).stream()
-                                    .min(Comparator.comparingDouble(player::distanceToSqr))
-                                    .orElseThrow()
-                                    .position();
-                        });
-        ClientGameTestPlayerActions.turnTowards(this.context, nearest, LOOK_DOWN_TICKS);
-        this.context.getInput().holdKeyFor(options -> options.keyDown, STEP_BACK_TICKS);
+                "the leaves decay, and what they drop lies on the ground");
         this.server.runOnServer(
                 minecraftServer -> {
                     final ServerPlayer player = player(minecraftServer);
-                    final int onGround =
-                            this.dropped(player, Items.OAK_LOG).stream()
-                                    .mapToInt(log -> log.getItem().getCount())
-                                    .sum();
+                    final boolean delivered = TelekinesisPlayerSettings.isEffective(player);
                     check(
-                            onGround + player.getInventory().countItem(Items.OAK_LOG)
-                                    == this.trunk.size(),
-                            "Every log falls, and the player picks up only some");
-                    check(!this.leafDrops(player).isEmpty(), "A leaf drop still lies there");
+                            this.countTreeDrop(player, Items.OAK_LOG, delivered) == TREE_LOGS,
+                            "Every log goes where the caption says");
+                    check(
+                            LEAF_DROPS.stream()
+                                            .mapToInt(
+                                                    item ->
+                                                            this.countTreeDrop(
+                                                                    player, item, delivered))
+                                            .sum()
+                                    > 0,
+                            "At least one leaf drop goes where the caption says");
                 });
     }
 
-    private void fellTreeAndOpenInventory() {
-        this.fellTree(() -> {});
-        this.waitForLeaves();
-        ClientGameTestWaits.waitForServer(
-                this.context,
-                this.server,
-                minecraftServer -> {
-                    final var inventory = player(minecraftServer).getInventory();
-                    return inventory.countItem(Items.OAK_LOG) == this.trunk.size()
-                            && LEAF_DROPS.stream().mapToInt(inventory::countItem).sum() > 0;
-                },
-                ACTION_TIMEOUT_TICKS,
-                "every log and at least one leaf drop reach the feller");
-        this.context.getInput().pressKey(options -> options.keyInventory);
-        this.context.waitForScreen(InventoryScreen.class);
+    private int countTreeDrop(
+            final ServerPlayer player, final Item item, final boolean inInventory) {
+        return inInventory
+                ? player.getInventory().countItem(item)
+                : this.dropped(player, item).stream()
+                        .mapToInt(drop -> drop.getItem().getCount())
+                        .sum();
     }
 
-    private void fellTree(final Runnable afterFirstLog) {
-        fellTrunk(this.context, this.trunk, afterFirstLog);
-        ClientGameTestPlayerActions.lookStraightUp(this.context);
-        this.type("gamerule random_tick_speed " + LEAF_DECAY_TICK_SPEED);
-    }
-
-    private void waitForLeaves() {
-        this.context.waitFor(
-                client ->
-                        client.level
-                                .getBlockStates(this.site())
-                                .noneMatch(state -> state.is(Blocks.OAK_LEAVES)),
-                ACTION_TIMEOUT_TICKS);
-    }
-
-    /**
-     * Holds the attack key through the whole felling, as a player does: the crosshair moves to each
-     * log in turn, and the player walks in under the trunk once the gap is high enough.
-     */
-    private static void fellTrunk(
-            final ClientGameTestContext context,
-            final List<BlockPos> logs,
-            final Runnable afterFirstLog) {
-        ClientGameTestPlayerActions.requireLookingAtBlock(context, logs.getFirst());
-        context.getInput().holdKey(options -> options.keyAttack);
+    /** Holds the attack key through the whole trunk, as a player does. */
+    private void fellTrunk() {
+        this.context.getInput().holdKey(options -> options.keyAttack);
         try {
-            for (int index = 0; index < logs.size(); index++) {
-                if (index == LOGS_BROKEN_FROM_OUTSIDE) {
-                    walkUnderTheTrunk(context);
+            for (final BlockPos log : this.trunk) {
+                if (log.equals(this.trunk.getLast())) {
+                    this.aimAtLog(log, new Vec3(CENTRE_X, log.getY(), TOP_LOG_AIM_Z));
+                } else {
+                    this.aimAtLog(log, Vec3.atCenterOf(log));
                 }
-                final BlockPos log = logs.get(index);
-                aimAtLog(context, log);
-                context.waitFor(
+                this.context.waitFor(
                         client -> client.level.getBlockState(log).isAir(), ACTION_TIMEOUT_TICKS);
-                final List<BlockPos> later = logs.subList(index + 1, logs.size());
-                check(
-                        context.computeOnClient(
-                                client ->
-                                        later.stream()
-                                                .noneMatch(
-                                                        next ->
-                                                                client.level
-                                                                        .getBlockState(next)
-                                                                        .isAir())),
-                        "The axe broke a log before the crosshair was brought to it");
-                if (index == 0) {
-                    afterFirstLog.run();
-                }
             }
         } finally {
-            context.getInput().releaseKey(options -> options.keyAttack);
+            this.context.getInput().releaseKey(options -> options.keyAttack);
         }
-    }
-
-    /** Ends at rest, because a turn made while walking misses the log overhead. */
-    private static void walkUnderTheTrunk(final ClientGameTestContext context) {
-        context.getInput().holdKey(options -> options.keyUp);
-        try {
-            context.waitFor(
-                    client -> client.player.position().z() <= TRUNK_WALK_END_Z,
-                    ACTION_TIMEOUT_TICKS);
-        } finally {
-            context.getInput().releaseKey(options -> options.keyUp);
-        }
-        context.waitFor(
-                client -> client.player.getDeltaMovement().horizontalDistance() < STANDING_SPEED,
-                ACTION_TIMEOUT_TICKS);
     }
 
     /**
      * The held axe may break the log before the turn ends. The crosshair was on it then, because
      * nothing else breaks a block (Minecraft.java:1599-1604 in 26.3).
      */
-    private static void aimAtLog(final ClientGameTestContext context, final BlockPos log) {
-        ClientGameTestPlayerActions.lookAtBlock(context, log);
-        if (!context.computeOnClient(client -> client.level.getBlockState(log).isAir())) {
-            ClientGameTestPlayerActions.requireLookingAtBlock(context, log);
+    private void aimAtLog(final BlockPos log, final Vec3 point) {
+        ClientGameTestPlayerActions.lookAt(this.context, point);
+        if (!this.context.computeOnClient(client -> client.level.getBlockState(log).isAir())) {
+            ClientGameTestPlayerActions.requireLookingAtBlock(this.context, log);
         }
     }
 
@@ -981,8 +1033,7 @@ public final class TelekinesisShowcase {
     }
 
     private void lightTnt() {
-        final BlockPos tnt = this.target.north(5);
-        ClientGameTestPlayerActions.useOnBlock(this.context, tnt);
+        ClientGameTestPlayerActions.useOnBlock(this.context, this.target);
         ClientGameTestWaits.waitForServer(
                 this.context,
                 this.server,
@@ -993,9 +1044,7 @@ public final class TelekinesisShowcase {
                                 .isEmpty(),
                 ACTION_TIMEOUT_TICKS,
                 "the flint and steel primes the TNT");
-        ClientGameTestPlayerActions.walkAwayFrom(
-                this.context, Vec3.atCenterOf(tnt), TNT_SAFE_DISTANCE);
-        this.waitUntilDestroyed(tnt.east());
+        this.waitUntilDestroyed(this.target.east(2));
         this.server.runOnServer(
                 minecraftServer ->
                         check(
