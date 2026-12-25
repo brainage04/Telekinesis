@@ -5,6 +5,7 @@ import static net.minecraft.commands.Commands.literal;
 import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
+import io.github.brainage04.brainagelib.command.ConfigCommand;
 import io.github.brainage04.brainagelib.feedback.AnswerRows;
 import io.github.brainage04.brainagelib.feedback.AnswerRows.Cell;
 import io.github.brainage04.brainagelib.feedback.AnswerRows.Link;
@@ -16,7 +17,6 @@ import io.github.brainage04.telekinesis.player.TelekinesisPlayerSettings;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.commands.CommandSourceStack;
-import net.minecraft.commands.Commands;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.server.level.ServerPlayer;
@@ -66,7 +66,7 @@ public final class TelekinesisCommand {
                                         .executes(context -> togglePersonal(context.getSource())))
                         .then(
                                 literal("config")
-                                        .requires(TelekinesisCommand::mayConfigure)
+                                        .requires(ConfigCommand::mayChangeSettings)
                                         .executes(context -> showGlobalStatus(context.getSource()))
                                         .then(
                                                 literal(STATUS)
@@ -122,7 +122,7 @@ public final class TelekinesisCommand {
             state.note("turned off on this server")
                     .hint("Your own setting is " + (own ? "On" : "Off"));
         }
-        if (mayConfigure(source)) {
+        if (ConfigCommand.mayChangeSettings(source)) {
             links.add(Link.run("Server settings", "/telekinesis config"));
         }
         return FEEDBACK.rows(source, AnswerRows.create().row(state).links(links));
@@ -199,27 +199,5 @@ public final class TelekinesisCommand {
                         .append(AnswerRows.onOff(TelekinesisConfigManager.config().enabled()))
                         .append("."),
                 false);
-    }
-
-    /**
-     * Operators and the owner of a single-player world. Not command blocks, signs and functions,
-     * since one file applies to every world.
-     */
-    private static boolean mayConfigure(final CommandSourceStack source) {
-        // Functions run silent (FunctionCommand.java:107).
-        if (source.isSilent()) {
-            return false;
-        }
-        final ServerPlayer player = source.getPlayer();
-        // A sign or /execute as names a player who did not send the command.
-        if (player != null && source.withSource(player.commandSource()) == source) {
-            return Commands.LEVEL_GAMEMASTERS.check(source.permissions())
-                    || source.getServer().isSingleplayerOwner(player.nameAndId());
-        }
-        // The console and RCON. A command block has level 2.
-        // A function is compiled without a server, at function-permission-level of
-        // server.properties
-        // (Commands.createCompilationContext).
-        return source.getServer() != null && Commands.LEVEL_OWNERS.check(source.permissions());
     }
 }
