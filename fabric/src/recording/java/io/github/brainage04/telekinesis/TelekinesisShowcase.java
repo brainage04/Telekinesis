@@ -73,6 +73,9 @@ public final class TelekinesisShowcase {
     /** As far back as an item frame can be reached from, so no vanilla drop is picked up. */
     private static final double STAND_Z = 10.9D;
 
+    /** What a container held has no pickup delay (Containers.java:32-46). */
+    private static final double CONTAINER_STAND_Z = 11.5D;
+
     private static final double TNT_STAND_Z = 6.5D;
     private static final double TNT_SAFE_DISTANCE = 7.0D;
 
@@ -560,6 +563,7 @@ public final class TelekinesisShowcase {
                 new ItemStack(Items.DIAMOND, 3),
                 new ItemStack(Items.EMERALD, 12),
                 new ItemStack(Items.IRON_INGOT, 16));
+        player.teleportTo(CENTRE_X, this.floor, CONTAINER_STAND_Z);
         hold(player, new ItemStack(Items.DIAMOND_AXE));
     }
 
@@ -669,6 +673,7 @@ public final class TelekinesisShowcase {
     private <T extends Entity & Container> void placeVehicle(
             final ServerPlayer player, final EntityType<T> type) {
         this.spawn(player, type, 0.3D).setItem(0, new ItemStack(Items.EMERALD, 3));
+        player.teleportTo(CENTRE_X, this.floor, CONTAINER_STAND_Z);
         hold(player, new ItemStack(Items.DIAMOND_SWORD));
     }
 
