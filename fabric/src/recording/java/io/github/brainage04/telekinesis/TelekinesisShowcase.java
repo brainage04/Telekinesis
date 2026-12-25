@@ -1,5 +1,6 @@
 package io.github.brainage04.telekinesis;
 
+import com.mojang.blaze3d.platform.InputConstants;
 import io.github.brainage04.minecraftmodconventions.BlastStand;
 import io.github.brainage04.minecraftmodconventions.ClientGameTestCommands;
 import io.github.brainage04.minecraftmodconventions.ClientGameTestPlayerActions;
@@ -17,6 +18,7 @@ import java.util.stream.Stream;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestDedicatedServerContext;
 import net.minecraft.SharedConstants;
+import net.minecraft.client.gui.screens.inventory.InventoryScreen;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.Registries;
@@ -143,7 +145,10 @@ public final class TelekinesisShowcase {
     private static final int CROWN_HEIGHT = 4;
     private static final int CROWN_OFFSET = 3;
 
-    /** A leaf's drop lands at most this far from the leaf's middle, on both axes. */
+    /**
+     * How far from a leaf's middle its drop may land, on both axes. It starts up to 0.25 away
+     * (Block.java:412) with a speed of up to 0.1 a tick (ItemEntity.java:66).
+     */
     private static final double LEAF_DROP_SPREAD = 2.4D;
 
     /** The view after the felling shows the lowest leaves and the ground below them. */
@@ -162,8 +167,15 @@ public final class TelekinesisShowcase {
     private static final double HALF_PICTURE =
             Math.tan(Math.toRadians(ShowcaseStandard.DEFAULT_FOV / 2.0D));
 
-    /** The hotbar, the hearts and the armour cover the lowest 49 of the picture's 360 pixels. */
-    private static final double ABOVE_HOTBAR = 1.0D - 2.0D * 49.0D / 360.0D;
+    /** The armour bar is the highest part of the player's bars (Hud.java:789 and 823). */
+    private static final double BARS_HEIGHT = 39.0D + 10.0D;
+
+    private static final double ABOVE_BARS =
+            1.0D
+                    - 2.0D
+                            * BARS_HEIGHT
+                            * ShowcaseStandard.SHOWCASE_GUI_SCALE
+                            / ShowcaseStandard.SHOWCASE_HEIGHT;
 
     private static final double PICTURE_ASPECT =
             (double) ShowcaseStandard.SHOWCASE_WIDTH / ShowcaseStandard.SHOWCASE_HEIGHT;
@@ -330,7 +342,7 @@ public final class TelekinesisShowcase {
                         this::growTree,
                         List.of(),
                         this::fellTree,
-                        this::fellTree),
+                        this::fellTreeAndOpenInventory),
                 new Pair(
                         "mob",
                         "Killing a mob",
@@ -491,16 +503,23 @@ public final class TelekinesisShowcase {
                         this.blastStand.requireUnharmed(player);
                     }
                 });
+        if (this.context.computeOnClient(client -> client.gui.screen() != null)) {
+            this.context.getInput().pressKey(InputConstants.KEY_ESCAPE);
+        }
     }
 
-    /**
-     * Every drop lies in the picture, and out of pickup range unless the inventory has no room for
-     * it.
-     */
     private void checkDropsInPicture(final ServerPlayer player, final String id) {
         final AABB pickup =
                 player.getBoundingBox().inflate(PICKUP_REACH.x, PICKUP_REACH.y, PICKUP_REACH.z);
-        final boolean hasRoom = player.getInventory().getFreeSlot() >= 0;
+        final Inventory inventory = player.getInventory();
+        final boolean hasRoom = inventory.getFreeSlot() >= 0;
+        if (hasRoom) {
+            for (int slot = 1; slot < Inventory.INVENTORY_SIZE; slot++) {
+                check(
+                        inventory.getItem(slot).isEmpty(),
+                        id + ": the player picked up " + inventory.getItem(slot));
+            }
+        }
         for (final ItemEntity drop : this.dropped(player)) {
             final String what = id + ": " + drop.getItem() + " at " + drop.position();
             final double gap = Math.sqrt(pickup.distanceToSqr(drop.getBoundingBox()));
@@ -519,7 +538,7 @@ public final class TelekinesisShowcase {
         return half > 0.0D
                 && Math.abs(towards.dot(ahead.cross(up))) < half * PICTURE_ASPECT
                 && height < half
-                && height > -half * ABOVE_HOTBAR;
+                && height > -half * ABOVE_BARS;
     }
 
     private void drawWholeView() {
@@ -944,6 +963,12 @@ public final class TelekinesisShowcase {
                 "a diamond that does not fit lands at the player's feet");
     }
 
+    private void fellTreeAndOpenInventory() {
+        this.fellTree();
+        this.context.getInput().pressKey(options -> options.keyInventory);
+        this.context.waitForScreen(InventoryScreen.class);
+    }
+
     /** Fells the tree from bottom to top without a step, then lets the game shed its leaves. */
     private void fellTree() {
         ClientGameTestStages.allowTurn(
@@ -995,9 +1020,11 @@ public final class TelekinesisShowcase {
 
     /** Holds the attack key through the whole trunk, as a player does. */
     private void fellTrunk() {
+        ClientGameTestPlayerActions.requireLookingAtBlock(this.context, this.trunk.getFirst());
         this.context.getInput().holdKey(options -> options.keyAttack);
         try {
-            for (final BlockPos log : this.trunk) {
+            for (int index = 0; index < this.trunk.size(); index++) {
+                final BlockPos log = this.trunk.get(index);
                 if (log.equals(this.trunk.getLast())) {
                     this.aimAtLog(log, new Vec3(CENTRE_X, log.getY(), TOP_LOG_AIM_Z));
                 } else {
@@ -1005,6 +1032,17 @@ public final class TelekinesisShowcase {
                 }
                 this.context.waitFor(
                         client -> client.level.getBlockState(log).isAir(), ACTION_TIMEOUT_TICKS);
+                final List<BlockPos> later = this.trunk.subList(index + 1, this.trunk.size());
+                check(
+                        this.context.computeOnClient(
+                                client ->
+                                        later.stream()
+                                                .noneMatch(
+                                                        next ->
+                                                                client.level
+                                                                        .getBlockState(next)
+                                                                        .isAir())),
+                        "The axe broke a log before the crosshair was brought to it");
             }
         } finally {
             this.context.getInput().releaseKey(options -> options.keyAttack);
