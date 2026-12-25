@@ -163,7 +163,8 @@ public final class TelekinesisShowcase {
     private static final float LOOK_AROUND_PITCH = 20.0F;
     private static final List<Item> LEAF_DROPS =
             List.of(Items.OAK_SAPLING, Items.STICK, Items.APPLE);
-    // A full chest: full stacks don't merge (ItemEntity.java:232-236), so many of them land beside the block
+    // A full chest: full stacks don't merge (ItemEntity.java:232-236), so many of them land beside
+    // the block
     // that covers the player.
     private static final int EMERALD_STACKS = 27;
     private static final String EACH_FEATURE_HAS_ITS_OWN_VIEW =
