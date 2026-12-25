@@ -812,13 +812,18 @@ public final class TelekinesisShowcase {
     private void placeTnt(final ServerPlayer player) {
         layBlastGround(player.level(), this.target);
         player.level().setBlockAndUpdate(this.target, Blocks.TNT.defaultBlockState());
-        fillChest(player.level(), this.target.east(), emeralds());
+        fillChest(player.level(), blastChest(this.target), emeralds());
         player.teleportTo(CENTRE_X, this.floor, TNT_STAND_Z);
         this.aim = new Vec3(CENTRE_X, this.floor + 0.9D, this.target.getZ() + 1.0D);
         this.blastStand =
                 BlastStand.behind(player, this.target.south(2), Vec3.atBottomCenterOf(this.target));
         wearBlastArmour(player);
         hold(player, new ItemStack(Items.FLINT_AND_STEEL));
+    }
+
+    /** One empty block apart, as the block that covers the player is. */
+    private static BlockPos blastChest(final BlockPos blast) {
+        return blast.east(2);
     }
 
     /** Ground that no blast breaks, or its dirt would fly into pickup range. */
@@ -844,7 +849,7 @@ public final class TelekinesisShowcase {
                     .setBlockAndUpdate(
                             this.target.offset(x, 0, 1), Blocks.ENDER_CHEST.defaultBlockState());
         }
-        fillChest(player.level(), anchor.east(), emeralds());
+        fillChest(player.level(), blastChest(anchor), emeralds());
         player.teleportTo(CENTRE_X, this.floor, ANCHOR_STAND_Z);
         this.aim = Vec3.atCenterOf(anchor).add(0.0D, 0.4D, 0.0D);
         wearBlastArmour(player);
@@ -1083,7 +1088,7 @@ public final class TelekinesisShowcase {
                                 .isEmpty(),
                 ACTION_TIMEOUT_TICKS,
                 "the flint and steel primes the TNT");
-        this.waitUntilDestroyed(this.target.east());
+        this.waitUntilDestroyed(blastChest(this.target));
         this.server.runOnServer(
                 minecraftServer ->
                         check(
@@ -1097,7 +1102,7 @@ public final class TelekinesisShowcase {
     private void setOffAnchor() {
         final BlockPos anchor = this.target.north(2);
         ClientGameTestPlayerActions.useOnBlock(this.context, anchor);
-        this.waitUntilDestroyed(anchor.east());
+        this.waitUntilDestroyed(blastChest(anchor));
     }
 
     private void waitUntilDestroyed(final BlockPos chest) {
