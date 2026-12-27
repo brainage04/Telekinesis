@@ -125,7 +125,6 @@ public final class TelekinesisShowcase {
     private static final int LOAD_TIMEOUT_TICKS = 2400;
     private static final int ACTION_TIMEOUT_TICKS = 300;
     private static final int RENDER_IDLE_TICKS = 5;
-    private static final int TYPE_VISIBLE_TICKS = 8;
     private static final int COMMAND_SETTLE_TICKS = 4;
     private static final int PUNCH_TICKS = 3;
     private static final int MAX_PUNCHES = 12;
@@ -363,9 +362,9 @@ public final class TelekinesisShowcase {
                         this::punchTarget),
                 new Pair(
                         "armour-stand",
-                        "Breaking an armour stand",
-                        "Vanilla behavior (the stand and its armour drop)",
-                        "The stand and its armour go straight to you",
+                        "Breaking an armor stand",
+                        "Vanilla behavior (the stand and its armor drop)",
+                        "The stand and its armor go straight to you",
                         this::placeArmourStand,
                         List.of(
                                 Drop.exactly(Items.ARMOR_STAND, 1),
@@ -607,7 +606,7 @@ public final class TelekinesisShowcase {
     private void type(final String line) {
         ClientGameTestStages.hold(
                 () -> {
-                    ClientGameTestCommands.typeCommand(this.context, line, TYPE_VISIBLE_TICKS);
+                    ClientGameTestCommands.typeCommand(this.context, line);
                     this.context.waitTicks(COMMAND_SETTLE_TICKS);
                 });
     }

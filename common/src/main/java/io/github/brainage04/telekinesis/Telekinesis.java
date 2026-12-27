@@ -22,7 +22,7 @@ public final class Telekinesis {
     public static void initialize() {
         final IServerPlatform platform = IServerPlatform.get();
         final Path configDirectory = platform.configDirectory();
-        LOGGER.info("{} initialising...", MOD_NAME);
+        LOGGER.info("{} initializing...", MOD_NAME);
 
         TelekinesisConfigManager.initialize(configDirectory);
         platform.onServerStarted(server -> TelekinesisPlayerSettings.start(configDirectory));
@@ -35,10 +35,10 @@ public final class Telekinesis {
                         MOD_ID,
                         MOD_NAME,
                         "Sends drops and experience from blocks you mine, mobs you kill, decorations,"
-                                + " armour stands and vehicles you break, and explosions you cause"
+                                + " armor stands and vehicles you break, and explosions you cause"
                                 + " straight to you, and pays you for the leaves of a tree you felled.",
                         "/telekinesis help",
                         "/telekinesis config"));
-        LOGGER.info("{} initialised.", MOD_NAME);
+        LOGGER.info("{} initialized.", MOD_NAME);
     }
 }
