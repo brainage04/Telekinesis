@@ -1,0 +1,30 @@
+{
+	"schemaVersion": 1,
+	"id": "${mod_id}",
+	"version": "${mod_version}",
+	"name": "${mod_name}",
+	"description": "Sends drops and experience straight to the player who mined the block or killed the mob",
+	"authors": [
+		"brainage04"
+	],
+	"contact": {
+		"homepage": "https://github.com/brainage04/Telekinesis",
+		"sources": "https://github.com/brainage04/Telekinesis",
+		"issues": "https://github.com/brainage04/Telekinesis/issues"
+	},
+	"license": "MIT",
+	"icon": "assets/telekinesis/icon.png",
+	"environment": "*",
+	"entrypoints": {
+		"main": [
+			"io.github.brainage04.telekinesis.fabric.TelekinesisFabric"
+		]
+	},
+	"depends": {
+		"fabricloader": ">=0.19.5",
+		"minecraft": "~${minecraft_version}",
+		"java": ">=${java_version}",
+		"fabric-api": "*",
+		"brainagelib": ">=${brainagelib_version} <4.0.0"
+	}
+}
