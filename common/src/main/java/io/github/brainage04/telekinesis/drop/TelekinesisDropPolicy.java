@@ -21,6 +21,8 @@ public final class TelekinesisDropPolicy implements IDropPolicy {
 
     @Override
     public boolean delivers(final ServerPlayer player) {
-        return TelekinesisPlayerSettings.isEffective(player);
+        return player.isAlive()
+                && !player.isSpectator()
+                && TelekinesisPlayerSettings.isEffective(player);
     }
 }
