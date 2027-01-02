@@ -2,6 +2,7 @@ package io.github.brainage04.telekinesis;
 
 import com.mojang.authlib.GameProfile;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
+import io.github.brainage04.brainagelib.gametest.CommandAnswers;
 import io.github.brainage04.minecraftmodconventions.GameTestRecorderEnvironment;
 import java.util.UUID;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
@@ -42,11 +43,7 @@ public final class TelekinesisConfigAccessGameTest implements FabricClientGameTe
 
     private static boolean mayConfigure(final ServerPlayer player) {
         try {
-            player.level()
-                    .getServer()
-                    .getCommands()
-                    .getDispatcher()
-                    .execute("telekinesis config status", player.createCommandSourceStack());
+            CommandAnswers.execute(player.createCommandSourceStack(), "telekinesis config status");
             return true;
         } catch (CommandSyntaxException refused) {
             return false;

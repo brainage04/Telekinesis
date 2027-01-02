@@ -15,13 +15,17 @@ import java.io.UncheckedIOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
+import java.util.Optional;
 import java.util.Set;
+import java.util.concurrent.atomic.AtomicBoolean;
 import net.minecraft.commands.CommandSource;
 import net.minecraft.commands.CommandSourceStack;
-import net.minecraft.commands.Commands;
+import net.minecraft.commands.ParseContext;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.HoverEvent;
+import net.minecraft.network.chat.Style;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.commands.FunctionCommand;
 import net.minecraft.server.level.ServerPlayer;
@@ -29,6 +33,8 @@ import net.minecraft.server.permissions.LevelBasedPermissionSet;
 import net.minecraft.server.permissions.PermissionSet;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.CommandBlockEntity;
+import net.minecraft.world.phys.Vec2;
+import net.minecraft.world.phys.Vec3;
 
 public final class TelekinesisSettingsGameTests {
     private static final List<String> PLAYER_USAGES =
@@ -184,16 +190,30 @@ public final class TelekinesisSettingsGameTests {
             expectRejected(block.withEntity(player), command);
             expectRejected(FunctionCommand.modifySenderForExecution(operator), command);
             expectRejected(server.getFunctions().getGameLoopSender(), command);
+            final CommandSourceStack compilation =
+                    new CommandSourceStack(
+                            CommandSource.NULL,
+                            Vec3.ZERO,
+                            Vec2.ZERO,
+                            null,
+                            LevelBasedPermissionSet.OWNER,
+                            Component.empty(),
+                            null);
+            boolean compilationRejected = false;
+            try {
+                server.getCommands()
+                        .parseBox()
+                        .parse(
+                                "telekinesis " + command,
+                                ParseContext.of(server.createCommandSourceStack()))
+                        .unpack()
+                        .executeAll(compilation, (context, success, result) -> {});
+            } catch (CommandSyntaxException expected) {
+                compilationRejected = true;
+            }
             check(
-                    server.getCommands()
-                            .getDispatcher()
-                            .parse(
-                                    "telekinesis " + command,
-                                    Commands.createCompilationContext(
-                                            LevelBasedPermissionSet.OWNER))
-                            .getReader()
-                            .canRead(),
-                    "A function must not compile the command at level 4 either");
+                    compilationRejected,
+                    "A function must not run the command at level 4 without a server either");
         }
         helper.succeed();
     }
@@ -327,15 +347,19 @@ public final class TelekinesisSettingsGameTests {
     }
 
     private static void expectHint(final GameTestPlayer fixture, final String hint) {
-        check(
-                fixture.messages().stream()
-                        .flatMap(message -> message.toFlatList().stream())
-                        .map(part -> part.getStyle().getHoverEvent())
-                        .anyMatch(
-                                event ->
-                                        event instanceof HoverEvent.ShowText shown
-                                                && shown.value().getString().contains(hint)),
-                "Expected the hint \"" + hint + "\" on " + fixture.messageTexts());
+        final AtomicBoolean found = new AtomicBoolean();
+        for (final Component message : fixture.messages()) {
+            message.visitWithoutResult(
+                    (style, segment) -> {
+                        if (style.getHoverEvent() instanceof HoverEvent.ShowText shown
+                                && shown.value().getString().contains(hint)) {
+                            found.set(true);
+                        }
+                        return Optional.empty();
+                    },
+                    Style.EMPTY);
+        }
+        check(found.get(), "Expected the hint \"" + hint + "\" on " + fixture.messageTexts());
     }
 
     private static void checkUsages(final GameTestPlayer fixture, final List<String> usages) {
@@ -412,9 +436,6 @@ public final class TelekinesisSettingsGameTests {
 
     private static int dispatch(final CommandSourceStack source, final String command)
             throws CommandSyntaxException {
-        return source.getServer()
-                .getCommands()
-                .getDispatcher()
-                .execute(("telekinesis " + command).trim(), source);
+        return CommandAnswers.execute(source, ("telekinesis " + command).trim());
     }
 }
