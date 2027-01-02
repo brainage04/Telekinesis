@@ -5,18 +5,19 @@ import static net.minecraft.commands.Commands.literal;
 import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
+import io.github.brainage04.brainagelib.command.ConfigCommand;
 import io.github.brainage04.brainagelib.feedback.AnswerRows;
 import io.github.brainage04.brainagelib.feedback.AnswerRows.Cell;
 import io.github.brainage04.brainagelib.feedback.AnswerRows.Link;
 import io.github.brainage04.brainagelib.feedback.ModFeedback;
 import io.github.brainage04.brainagelib.help.HelpPage;
+import io.github.brainage04.brainagelib.platform.IServerPlatform;
 import io.github.brainage04.telekinesis.Telekinesis;
 import io.github.brainage04.telekinesis.config.TelekinesisConfigManager;
 import io.github.brainage04.telekinesis.player.TelekinesisPlayerSettings;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.commands.CommandSourceStack;
-import net.minecraft.commands.Commands;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.server.level.ServerPlayer;
@@ -66,13 +67,13 @@ public final class TelekinesisCommand {
                                         .executes(context -> togglePersonal(context.getSource())))
                         .then(
                                 literal("config")
-                                        .requires(TelekinesisCommand::mayConfigure)
-                                        .executes(context -> showGlobalStatus(context.getSource()))
+                                        .requires(IServerPlatform.get().settingsPermission())
+                                        .executes(context -> showConfigStatus(context.getSource()))
                                         .then(
                                                 literal(STATUS)
                                                         .executes(
                                                                 context ->
-                                                                        showGlobalStatus(
+                                                                        showConfigStatus(
                                                                                 context
                                                                                         .getSource())))
                                         .then(enabledNode())
@@ -87,8 +88,8 @@ public final class TelekinesisCommand {
 
     private static LiteralArgumentBuilder<CommandSourceStack> enabledNode() {
         return literal(ENABLED)
-                .executes(context -> showGlobalStatus(context.getSource()))
-                .then(literal(STATUS).executes(context -> showGlobalStatus(context.getSource())))
+                .executes(context -> showConfigStatus(context.getSource()))
+                .then(literal(STATUS).executes(context -> showConfigStatus(context.getSource())))
                 .then(literal("enable").executes(context -> setGlobal(context.getSource(), true)))
                 .then(literal("disable").executes(context -> setGlobal(context.getSource(), false)))
                 .then(
@@ -122,10 +123,16 @@ public final class TelekinesisCommand {
             state.note("turned off on this server")
                     .hint("Your own setting is " + (own ? "On" : "Off"));
         }
-        if (mayConfigure(source)) {
+        if (ConfigCommand.mayChangeSettings(source)) {
             links.add(Link.run("Server settings", "/telekinesis config"));
         }
         return FEEDBACK.rows(source, AnswerRows.create().row(state).links(links));
+    }
+
+    private static int showConfigStatus(final CommandSourceStack source)
+            throws CommandSyntaxException {
+        requireConfigure(source);
+        return showGlobalStatus(source);
     }
 
     private static int showGlobalStatus(final CommandSourceStack source) {
@@ -162,7 +169,9 @@ public final class TelekinesisCommand {
         return setPersonal(source, !TelekinesisPlayerSettings.isEnabled(player));
     }
 
-    private static int setGlobal(final CommandSourceStack source, final boolean enabled) {
+    private static int setGlobal(final CommandSourceStack source, final boolean enabled)
+            throws CommandSyntaxException {
+        requireConfigure(source);
         final boolean saved = TelekinesisConfigManager.setEnabled(enabled);
         if (!saved) {
             return FEEDBACK.failure(
@@ -177,7 +186,8 @@ public final class TelekinesisCommand {
         return FEEDBACK.success(source, AnswerRows.nowOnOff(SERVER_WIDE, enabled), true);
     }
 
-    private static int reload(final CommandSourceStack source) {
+    private static int reload(final CommandSourceStack source) throws CommandSyntaxException {
+        requireConfigure(source);
         final boolean configLoaded = TelekinesisConfigManager.reload();
         final boolean playersLoaded = TelekinesisPlayerSettings.reload();
         if (!configLoaded || !playersLoaded) {
@@ -201,25 +211,10 @@ public final class TelekinesisCommand {
                 false);
     }
 
-    /**
-     * Operators and the owner of a single-player world. Not command blocks, signs and functions,
-     * since one file applies to every world.
-     */
-    private static boolean mayConfigure(final CommandSourceStack source) {
-        // Functions run silent (FunctionCommand.java:107).
-        if (source.isSilent()) {
-            return false;
+    private static void requireConfigure(final CommandSourceStack source)
+            throws CommandSyntaxException {
+        if (!ConfigCommand.mayChangeSettings(source)) {
+            throw CommandSyntaxException.BUILT_IN_EXCEPTIONS.dispatcherUnknownCommand().create();
         }
-        final ServerPlayer player = source.getPlayer();
-        // A sign or /execute as names a player who did not send the command.
-        if (player != null && source.withSource(player.commandSource()) == source) {
-            return Commands.LEVEL_GAMEMASTERS.check(source.permissions())
-                    || source.getServer().isSingleplayerOwner(player.nameAndId());
-        }
-        // The console and RCON. A command block has level 2.
-        // A function is compiled without a server, at function-permission-level of
-        // server.properties
-        // (Commands.createCompilationContext).
-        return source.getServer() != null && Commands.LEVEL_OWNERS.check(source.permissions());
     }
 }
