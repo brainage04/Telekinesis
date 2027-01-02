@@ -18,6 +18,7 @@ import net.minecraft.world.entity.animal.cow.Cow;
 import net.minecraft.world.entity.boss.enderdragon.EnderDragon;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.item.PrimedTnt;
+import net.minecraft.world.entity.projectile.arrow.Arrow;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -105,6 +106,75 @@ public final class TelekinesisDropGameTests {
     }
 
     @ServerGameTest
+    public static void enchantedToolsKeepVanillaLootAndExperience(final GameTestHelper helper) {
+        try (GameTestPlayer fixture = enabledPlayer(helper, "TkEnchant", PLAYER_POS)) {
+            final ServerPlayer player = fixture.player();
+            final var enchantments =
+                    helper.getLevel().registryAccess().lookupOrThrow(Registries.ENCHANTMENT);
+            final ItemStack silk = new ItemStack(Items.DIAMOND_PICKAXE);
+            silk.enchant(enchantments.getOrThrow(Enchantments.SILK_TOUCH), 1);
+            player.setItemInHand(InteractionHand.MAIN_HAND, silk);
+            breakBlock(helper, player, Blocks.DIAMOND_ORE);
+            checkCount(player, Items.DIAMOND_ORE, 1);
+            checkCount(player, Items.DIAMOND, 0);
+            check(player.totalExperience == 0, "Silk Touch must not credit ore experience");
+
+            // Fortune III guarantees flint, independent of the loot random source.
+            final ItemStack fortune = new ItemStack(Items.DIAMOND_SHOVEL);
+            fortune.enchant(enchantments.getOrThrow(Enchantments.FORTUNE), 3);
+            player.setItemInHand(InteractionHand.MAIN_HAND, fortune);
+            breakBlock(helper, player, Blocks.GRAVEL);
+            checkCount(player, Items.FLINT, 1);
+            checkCount(player, Items.GRAVEL, 0);
+            checkNothingDropped(helper);
+        }
+        helper.succeed();
+    }
+
+    @ServerGameTest
+    public static void creativePlayerReceivesStacksThatFit(final GameTestHelper helper) {
+        try (GameTestPlayer fixture = enabledPlayer(helper, "TkCreativeFit", PLAYER_POS)) {
+            final ServerPlayer player = fixture.player();
+            fixture.gameMode(GameType.CREATIVE);
+            player.getInventory().clearContent();
+            player.getInventory().setItem(1, new ItemStack(Items.EMERALD, 60));
+            helper.setBlock(TARGET_POS, Blocks.CHEST);
+            final ChestBlockEntity chest =
+                    helper.getBlockEntity(TARGET_POS, ChestBlockEntity.class);
+            chest.setItem(0, new ItemStack(Items.EMERALD, 4));
+            chest.setItem(1, new ItemStack(Items.DIAMOND, 1));
+            check(
+                    player.gameMode.destroyBlock(helper.absolutePos(TARGET_POS)),
+                    "The chest must break");
+            checkCount(player, Items.EMERALD, 64);
+            checkCount(player, Items.DIAMOND, 1);
+            checkNothingDropped(helper);
+        }
+        helper.succeed();
+    }
+
+    @ServerGameTest
+    public static void arrowKillSendsLootToShooter(final GameTestHelper helper) {
+        try (GameTestPlayer shooter = enabledPlayer(helper, "TkShooter", PLAYER_POS)) {
+            final ServerPlayer player = shooter.player();
+            final ServerLevel level = helper.getLevel();
+            final Cow cow = dyingCow(helper);
+            final Arrow arrow =
+                    new Arrow(level, player, new ItemStack(Items.ARROW), new ItemStack(Items.BOW));
+            check(
+                    cow.hurtServer(level, level.damageSources().arrow(arrow, player), 100.0F),
+                    "The arrow must hurt the cow");
+            check(cow.isDeadOrDying(), "The arrow must kill the cow");
+            check(
+                    player.getInventory().countItem(Items.BEEF) > 0,
+                    "The cow's beef must go to the shooter");
+            check(player.totalExperience > 0, "The cow's experience must go to the shooter");
+            checkNothingDropped(helper);
+        }
+        helper.succeed();
+    }
+
+    @ServerGameTest
     public static void eitherSettingOffLeavesDropsInTheWorld(final GameTestHelper helper) {
         for (boolean serverWide : new boolean[] {true, false}) {
             try (GameTestPlayer fixture = enabledPlayer(helper, "TkOff", PLAYER_POS)) {
@@ -174,7 +244,8 @@ public final class TelekinesisDropGameTests {
     private enum EnumTntOwner {
         PLAYER,
         NOBODY,
-        DEAD_PLAYER
+        DEAD_PLAYER,
+        SPECTATOR
     }
 
     /// A dead player still resolves as the TNT's owner until they respawn, and the corpse's
@@ -187,6 +258,8 @@ public final class TelekinesisDropGameTests {
                 placeEmeraldChest(helper);
                 if (owner == EnumTntOwner.DEAD_PLAYER) {
                     player.kill(helper.getLevel());
+                } else if (owner == EnumTntOwner.SPECTATOR) {
+                    fixture.gameMode(GameType.SPECTATOR);
                 }
                 final Vec3 at = Vec3.atBottomCenterOf(helper.absolutePos(TARGET_POS.west()));
                 final PrimedTnt tnt =
